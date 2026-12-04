@@ -1,0 +1,43 @@
+{% load static %}<!doctype html>
+<html lang="en" data-theme="{{ theme|default:'system' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#1f5a46">
+  <title>{% block title %}PFMS{% endblock %} · PFMS</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <img class="watermark" src="{% static 'img/akilamana_watermark.jpg' %}" alt="" aria-hidden="true" onerror="this.remove()">
+  <header class="top">
+    <a class="brand" href="{% url 'home' %}">PFMS</a>
+    {% if user.is_authenticated %}
+    <nav class="top-links">
+      <a href="{% url 'settings' %}">Settings</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link" type="submit">Sign out</button></form>
+    </nav>
+    {% endif %}
+  </header>
+  <main>
+    {% if messages %}
+    <ul class="messages" role="status">
+      {% for message in messages %}<li class="msg {{ message.tags }}">{{ message }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  {% if user.is_authenticated %}
+  {% with url=request.resolver_match.url_name %}
+  <nav class="tabs" aria-label="Main">
+    <a href="{% url 'home' %}" {% if url == 'home' %}aria-current="page"{% endif %}>Home</a>
+    <a href="{% url 'transactions' %}" {% if url == 'transactions' or url == 'transaction_edit' %}aria-current="page"{% endif %}>History</a>
+    <a href="{% url 'friends' %}" {% if url == 'friends' %}aria-current="page"{% endif %}>Friends</a>
+    <a href="{% url 'habits' %}" {% if url == 'habits' %}aria-current="page"{% endif %}>Habits</a>
+    <a href="{% url 'accounts' %}" {% if url == 'accounts' or url == 'transfer' %}aria-current="page"{% endif %}>Accounts</a>
+  </nav>
+  {% endwith %}
+  {% endif %}
+  {% block scripts %}{% endblock %}
+</body>
+</html>

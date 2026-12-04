@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load pfms %}
+{% block title %}Habits{% endblock %}
+{% block content %}
+<h1>Habits and their real cost</h1>
+<p class="small muted">What each habit costs a month, and what that money would grow to if you invested it instead.
+  Growth at {{ settings.expected_return|pct }} a year ({{ monthly_rate|pct:4 }} a month). "Today's money" removes {{ settings.inflation|pct }} inflation.</p>
+
+{% for r in rows %}
+<section class="card">
+  <div class="row" style="align-items:baseline">
+    <strong>{{ r.habit.name }}</strong>
+    <span style="text-align:right" class="num">{{ r.habit.amount|inr }} {{ r.habit.get_frequency_display|lower }}</span>
+  </div>
+  <p class="small">{{ r.monthly|inr }} a month · {{ r.yearly|inr }} a year</p>
+  <table>
+    <tr><th>Invested for</th><th class="r">Grows to</th><th class="r">In today's money</th></tr>
+    {% for years, nominal, real in r.growth %}
+    <tr><td>{{ years }} years</td><td class="r">{{ nominal|inr }}</td><td class="r">{{ real|inr }}</td></tr>
+    {% endfor %}
+  </table>
+  <form method="post" action="{% url 'habit_stop' r.habit.pk %}" style="margin-top:0.6rem">{% csrf_token %}<button class="link" type="submit">Stop tracking</button></form>
+</section>
+{% empty %}
+<p class="muted">No habits yet.</p>
+{% endfor %}
+
+<h2>Check a purchase</h2>
+<form method="get" class="card">
+  {% include "core/_fields.html" with form=check_form %}
+  <p style="margin-top:0.8rem"><button class="primary block" type="submit">Check</button></p>
+  {% if check_rows %}
+  <table style="margin-top:0.8rem">
+    <tr><th>If invested for</th><th class="r">Grows to</th><th class="r">In today's money</th></tr>
+    {% for years, nominal, real in check_rows %}<tr><td>{{ years }} years</td><td class="r">{{ nominal|inr }}</td><td class="r">{{ real|inr }}</td></tr>{% endfor %}
+  </table>
+  <p class="help">This is what the money could become. Buy it if it's still worth that to you.</p>
+  {% endif %}
+</form>
+
+<h2>Add a habit or subscription</h2>
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  {% include "core/_fields.html" with form=habit_form %}
+  <p style="margin-top:1rem"><button class="primary block" type="submit">Add</button></p>
+</form>
+{% endblock %}

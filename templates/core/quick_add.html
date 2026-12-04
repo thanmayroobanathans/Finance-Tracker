@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load pfms %}
+{% block title %}Add a spend{% endblock %}
+{% block content %}
+<h1>Add a spend</h1>
+<form method="post" class="card" autocomplete="off">
+  {% csrf_token %}
+  {# A disabled first button means pressing Enter never posts to a category by accident. #}
+  <button type="submit" disabled hidden aria-hidden="true"></button>
+  {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <label for="id_amount" class="sr">Amount in rupees</label>
+  <div class="amount-row"><span aria-hidden="true">₹</span>
+    <input id="id_amount" name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" required autofocus
+           placeholder="0" value="{{ form.amount.value|default_if_none:'' }}" class="amount">
+  </div>
+  {{ form.amount.errors }}
+  <div class="chips" role="radiogroup" aria-label="Paid from">
+    {% for acct in form.fields.paid_from.queryset %}
+    <label><input type="radio" name="paid_from" value="{{ acct.pk }}" {% if acct.pk == paid_from.pk %}checked{% endif %}><span>{{ acct.name }}</span></label>
+    {% endfor %}
+  </div>
+  <p class="small muted" style="margin:0">Type the amount, then tap what it was for.</p>
+  <div class="cat-grid">
+    {% for c in categories %}<button type="submit" name="category" value="{{ c.pk }}">{{ c.name }}</button>{% endfor %}
+  </div>
+  <details>
+    <summary>Date, note, semester one-offs</summary>
+    <label for="id_occurred_on">Date (blank = today)</label>
+    <input id="id_occurred_on" name="occurred_on" type="date" value="{{ form.occurred_on.value|default_if_none:'' }}">
+    <label for="id_note">Note (optional)</label>
+    <input id="id_note" name="note" maxlength="120" value="{{ form.note.value|default_if_none:'' }}">
+    <div class="cat-grid">
+      {% for c in more_categories %}<button type="submit" name="category" value="{{ c.pk }}">{{ c.name }}</button>{% endfor %}
+    </div>
+  </details>
+</form>
+
+{% if frequent %}
+<h2>One tap repeat</h2>
+<div class="repeat">
+  {% for f in frequent %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="amount" value="{{ f.amount }}">
+    <input type="hidden" name="category" value="{{ f.category_id }}">
+    <input type="hidden" name="paid_from" value="{{ paid_from.pk }}">
+    <button type="submit"><span>{{ f.category }}</span><span class="num">{{ f.amount|inr }}</span></button>
+  </form>
+  {% endfor %}
+</div>
+<p class="small muted">Repeats are paid from {{ paid_from.name }}, the account you used last.</p>
+{% endif %}
+{% endblock %}

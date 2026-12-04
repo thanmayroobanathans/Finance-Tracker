@@ -1,0 +1,13 @@
+[project]
+name = "pfms"
+version = "0.2.0"
+description = "Personal Finance Management System for a hostel student"
+requires-python = ">=3.12"
+dependencies = [
+    "Django>=5.1,<5.3",
+    "psycopg[binary]>=3.2,<4",
+    "argon2-cffi>=23.1",
+]
+
+[tool.vercel.scripts]
+build = "python manage.py vercel_build"

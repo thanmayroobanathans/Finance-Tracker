@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load pfms %}
+{% block title %}Friends{% endblock %}
+{% block content %}
+<h1>Friends</h1>
+{% for r in rows %}
+<section class="card">
+  <div class="row" style="align-items:baseline">
+    <strong>{{ r.friend.name }}</strong>
+    <span style="text-align:right" class="num {% if r.net > 0 %}good{% elif r.net < 0 %}warn{% endif %}">
+      {% if r.net > 0 %}owes you {{ r.net|inr }}{% elif r.net < 0 %}you owe {{ r.net|inr_abs }}{% else %}all square{% endif %}
+    </span>
+  </div>
+  {% if r.reminder %}
+  <label for="rem-{{ r.friend.pk }}">Reminder to copy</label>
+  <textarea id="rem-{{ r.friend.pk }}" readonly rows="3">{{ r.reminder }}</textarea>
+  <button type="button" class="copy" data-target="rem-{{ r.friend.pk }}" style="margin-top:0.4rem">Copy reminder</button>
+  {% endif %}
+  {% if r.net != 0 %}
+  <details>
+    <summary>Record a payment</summary>
+    <form method="post" action="{% url 'settle' %}">
+      {% csrf_token %}
+      {{ r.settle.friend }}
+      <div class="chips">{% for radio in r.settle.direction %}<label>{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+      <label>Amount</label>{{ r.settle.amount }}
+      <label>{{ r.settle.account.label }}</label>{{ r.settle.account }}
+      <p style="margin-top:0.7rem"><button class="primary block" type="submit">Record</button></p>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% empty %}
+<p class="muted">No IOUs yet.</p>
+{% endfor %}
+
+<h2>Split a bill you paid</h2>
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  {% include "core/_fields.html" %}
+  <p class="help">Split equally. Any leftover paisa goes to friends, never to you. Uneven splits come in a later stage.</p>
+  <p style="margin-top:1rem"><button class="primary block" type="submit">Split it</button></p>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll("button.copy").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var t = document.getElementById(b.dataset.target);
+    t.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject())
+      .then(function () { b.textContent = "Copied"; })
+      .catch(function () { document.execCommand && document.execCommand("copy"); b.textContent = "Copied"; });
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load pfms %}
+{% block title %}Accounts{% endblock %}
+{% block content %}
+<h1>Accounts</h1>
+{% for title, rows, total in groups %}
+<section class="card">
+  <h2 style="margin-top:0">{{ title }}</h2>
+  <table>
+    {% for acct, bal in rows %}
+    <tr><td>{{ acct.name }}{% if acct.role == 'friends' %}<div class="help">Positive: friends owe you. Negative: you owe them.</div>{% endif %}</td>
+        <td class="r">{{ bal|inr }}</td></tr>
+    {% endfor %}
+    <tr class="total"><td>Total</td><td class="r">{{ total|inr }}</td></tr>
+  </table>
+</section>
+{% endfor %}
+<section class="card">
+  <table><tr class="total"><td>Net worth</td><td class="r">{{ net_worth|inr }}</td></tr></table>
+  <p class="help">Ledger check: every rupee in has a matching rupee out. Difference {{ trial_balance|inr }}{% if trial_balance == 0 %} ✓{% else %} <strong class="warn">— please report this</strong>{% endif %}</p>
+</section>
+<p><a class="btn block" href="{% url 'transfer' %}">Move money between accounts</a></p>
+
+<h2>Add an account</h2>
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  {% include "core/_fields.html" %}
+  <p style="margin-top:1rem"><button class="primary block" type="submit">Add account</button></p>
+</form>
+{% endblock %}

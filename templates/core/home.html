@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load pfms %}
+{% block title %}Today{% endblock %}
+{% block content %}
+<section class="card hero" aria-labelledby="safe">
+  <div class="label" id="safe">Safe to spend today</div>
+  <div class="big {% if n.safe_left_today < 0 %}neg{% endif %}">{{ n.safe_left_today|inr }}</div>
+  <p class="small muted">
+    {% if n.spent_today %}Spent {{ n.spent_today|inr }} of {{ n.safe_per_day|inr }} today. {% else %}{{ n.safe_per_day|inr }} a day. {% endif %}
+    That's {{ n.spendable_start_of_day|inr }} in cash, bank and UPI ÷ {{ n.days_left }} day{{ n.days_left|pluralize }} until
+    {{ n.next_inflow_on|date:"j M" }}{% if n.next_inflow_estimated %} (no date set, so the 1st of next month){% endif %}.
+  </p>
+  {% if n.safe_per_day < 0 %}<p class="note">You have less than nothing to spend until the next money arrives. Hold off on wants.</p>{% endif %}
+</section>
+
+{% if undo_id %}
+<form method="post" action="{% url 'undo_last' %}" class="card row" style="align-items:center">
+  {% csrf_token %}<span class="small">Typo? Undo the spend you just added.</span>
+  <button type="submit" style="flex:0 0 auto">Undo</button>
+</form>
+{% endif %}
+
+<p><a class="btn primary block huge" href="{% url 'quick_add' %}">+ Add a spend</a></p>
+<div class="row" style="margin-bottom:0.9rem">
+  <a class="btn" href="{% url 'money_in' %}">Money in</a>
+  <a class="btn" href="{% url 'friends' %}">Split a bill</a>
+</div>
+
+<div class="grid">
+  <section class="card stat">
+    <div class="label">Savings rate this month</div>
+    <div class="value">{{ n.month_savings_rate|pct }}</div>
+    <div class="sub">In {{ n.month_in|inr }} · spent {{ n.month_spent|inr }}</div>
+  </section>
+  <section class="card stat">
+    <div class="label">Emergency reserve</div>
+    {% if n.months_covered is None %}
+      <div class="value">{{ n.reserve|inr }}</div>
+      <div class="sub">Months covered shows after your first full month.</div>
+    {% else %}
+      <div class="value">{{ n.months_covered|dp:2 }} months</div>
+      <div class="sub">{{ n.reserve|inr }} of {{ n.reserve_target|inr }}</div>
+      <div class="bar" aria-hidden="true"><span style="width: {{ n.reserve|progress:n.reserve_target }}%"></span></div>
+      {% if not n.reserve_funded %}<div class="sub warn">Fund this before investing.</div>{% endif %}
+    {% endif %}
+  </section>
+  <section class="card stat">
+    <div class="label">Friends (net)</div>
+    {% if n.net_iou > 0 %}<div class="value good">+{{ n.net_iou|inr }}</div><div class="sub">They owe you</div>
+    {% elif n.net_iou < 0 %}<div class="value warn">{{ n.net_iou|inr }}</div><div class="sub">You owe</div>
+    {% else %}<div class="value">₹0.00</div><div class="sub">All square</div>{% endif %}
+  </section>
+  <section class="card stat">
+    <div class="label">Net worth</div>
+    <div class="value">{{ n.net_worth|inr }}</div>
+    <div class="sub">What you have, minus what you owe</div>
+  </section>
+</div>
+
+<h2>Recent</h2>
+<div class="card">
+  {% include "core/_txn_list.html" with rows=recent %}
+  <p class="small"><a href="{% url 'transactions' %}">All transactions</a></p>
+</div>
+{% endblock %}

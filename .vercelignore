@@ -1,0 +1,7 @@
+tests/
+.env
+.env.*
+*.zip
+.pytest_cache/
+__pycache__/
+staticfiles/

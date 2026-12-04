@@ -1,0 +1,14 @@
+{% load pfms %}
+<ul class="list">
+{% for r in rows %}
+  <li class="{% if r.txn.status == 'void' %}void{% endif %}">
+    <div class="what">
+      <a href="{% url 'transaction_edit' r.txn.pk %}">{{ r.txn.description|default:r.txn.get_kind_display }}</a>
+      <div class="meta">{{ r.txn.occurred_on|date:"D j M" }}{% if r.txn.category %} · {{ r.txn.category.name }}{% endif %} · {{ r.detail }}{% if r.txn.status == 'void' %} · voided{% endif %}</div>
+    </div>
+    <div class="amt {% if r.sign == '+' %}in{% endif %}">{{ r.sign }}{{ r.amount|inr }}</div>
+  </li>
+{% empty %}
+  <li class="muted">Nothing yet. Add your first spend.</li>
+{% endfor %}
+</ul>

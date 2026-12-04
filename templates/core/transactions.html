@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}History{% endblock %}
+{% block content %}
+<h1>History</h1>
+<p class="small">
+  {% if show_void %}<a href="?">Hide voided</a>{% else %}<a href="?void=1">Show voided</a>{% endif %}
+  · <a href="{% url 'money_in' %}">Money in</a> · <a href="{% url 'transfer' %}">Move money</a>
+</p>
+<div class="card">{% include "core/_txn_list.html" %}</div>
+{% if page.has_other_pages %}
+<p class="row">
+  {% if page.has_previous %}<a class="btn" href="?page={{ page.previous_page_number }}{% if show_void %}&void=1{% endif %}">Newer</a>{% endif %}
+  {% if page.has_next %}<a class="btn" href="?page={{ page.next_page_number }}{% if show_void %}&void=1{% endif %}">Older</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

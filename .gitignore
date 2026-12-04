@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+staticfiles/
+.pytest_cache/
+
+# Vercel
+.vercel/
+.env.local

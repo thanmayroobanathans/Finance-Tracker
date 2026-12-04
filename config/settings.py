@@ -1,0 +1,139 @@
+"""Django settings for PFMS. Local-first: no third-party services are contacted.
+
+Configuration comes from environment variables (see .env.example). Nothing here
+needs a paid service.
+"""
+import os
+from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
+
+from .dburl import database_from_url
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def env(name, default=None):
+    return os.environ.get(name, default)
+
+
+DEBUG = env("PFMS_DEBUG", "0") == "1"
+ON_VERCEL = env("VERCEL") == "1"
+
+SECRET_KEY = env("PFMS_SECRET_KEY")
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "dev-only-insecure-key-set-PFMS_SECRET_KEY"  # noqa: S105
+    else:
+        raise ImproperlyConfigured("Set PFMS_SECRET_KEY (or PFMS_DEBUG=1 for local development).")
+
+ALLOWED_HOSTS = [h.strip() for h in env("PFMS_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()]
+CSRF_TRUSTED_ORIGINS = []
+if ON_VERCEL:
+    ALLOWED_HOSTS += [".vercel.app"]
+    for name in ("VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL", "VERCEL_BRANCH_URL"):
+        if env(name):
+            ALLOWED_HOSTS.append(env(name))
+            CSRF_TRUSTED_ORIGINS.append(f"https://{env(name)}")
+
+INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "core",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "core.context.pfms",
+            ],
+        },
+    },
+]
+
+# PostgreSQL only: the double-entry guarantee is a PostgreSQL constraint trigger.
+# On Vercel, the Neon integration sets DATABASE_URL; locally the PFMS_DB_* variables are used.
+DATABASE_URL = env("DATABASE_URL") or env("POSTGRES_URL")
+if DATABASE_URL:
+    DATABASES = {"default": database_from_url(DATABASE_URL)}
+else:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": env("PFMS_DB_NAME", "pfms"),
+            "USER": env("PFMS_DB_USER", "pfms"),
+            "PASSWORD": env("PFMS_DB_PASSWORD", ""),
+            "HOST": env("PFMS_DB_HOST", "localhost"),
+            "PORT": env("PFMS_DB_PORT", "5432"),
+            "ATOMIC_REQUESTS": True,
+        }
+    }
+
+AUTH_USER_MODEL = "core.User"
+
+# Argon2 first; the others only let Django verify and upgrade older hashes.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 10}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+LANGUAGE_CODE = "en-in"
+TIME_ZONE = "Asia/Kolkata"
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "home"
+LOGOUT_REDIRECT_URL = "login"
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 30  # stay signed in on your phone for 30 days
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+X_FRAME_OPTIONS = "DENY"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+
+if ON_VERCEL and not DEBUG:
+    # Vercel terminates HTTPS and forwards the request; only send cookies over HTTPS.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load pfms %}
+{% block title %}Transaction{% endblock %}
+{% block content %}
+<h1>{{ txn.description|default:txn.get_kind_display }}</h1>
+<p class="muted">{{ txn.occurred_on|date:"l j F Y" }} · {{ txn.get_kind_display }} · {{ sign }}{{ amount|inr }} · {{ detail }}
+  {% if txn.status == 'void' %}<br><strong class="warn">Voided {{ txn.voided_at|date:"j M, H:i" }}</strong>{% if txn.void_reason %}: {{ txn.void_reason }}{% endif %}{% endif %}</p>
+
+{% if editable %}
+<form method="post" class="card" novalidate>
+  {% csrf_token %}
+  {% include "core/_fields.html" %}
+  <p style="margin-top:1rem"><button class="primary block" type="submit">Save changes</button></p>
+</form>
+{% elif txn.status == 'posted' %}
+<p class="small muted">Only a simple spend can be edited. For anything else, void it and add it again.</p>
+{% endif %}
+
+{% if txn.status == 'posted' %}
+<form method="post" action="{% url 'transaction_void' txn.pk %}" class="card">
+  {% csrf_token %}
+  <label for="reason">Void this transaction (it stays in the history)</label>
+  <input id="reason" name="reason" maxlength="200" placeholder="Reason (optional)">
+  <p style="margin-top:0.7rem"><button class="danger block" type="submit">Void</button></p>
+  {% if txn.kind == 'income' or txn.kind == 'saving' %}<p class="help">Voiding money in also voids its pay-yourself-first transfer, and the other way round.</p>{% endif %}
+</form>
+{% endif %}
+
+{% if history %}
+<h2>Edit history</h2>
+<div class="card">
+<ul class="list">
+  {% for h in history %}
+  <li><div class="what"><strong>{{ h.get_action_display }}</strong> <span class="meta">{{ h.at|date:"j M Y, H:i" }}</span>
+    {% if h.action == 'edit' %}<div class="meta">Before: {{ h.before.description }}, {% for l in h.before.lines %}{% if l.amount|first != '-' %}₹{{ l.amount }}{% endif %}{% endfor %}, {{ h.before.occurred_on }}<br>
+    After: {{ h.after.description }}, {% for l in h.after.lines %}{% if l.amount|first != '-' %}₹{{ l.amount }}{% endif %}{% endfor %}, {{ h.after.occurred_on }}</div>{% endif %}
+    {% if h.note %}<div class="meta">{{ h.note }}</div>{% endif %}
+  </div></li>
+  {% endfor %}
+</ul>
+</div>
+{% endif %}
+{% endblock %}

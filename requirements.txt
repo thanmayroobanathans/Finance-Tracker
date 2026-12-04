@@ -1,0 +1,7 @@
+# Runtime
+Django>=5.1,<5.3
+psycopg[binary]>=3.2,<4
+argon2-cffi>=23.1
+# Tests
+pytest>=8
+pytest-django>=4.9
