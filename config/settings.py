@@ -4,6 +4,7 @@ Configuration comes from environment variables (see .env.example). Nothing here
 needs a paid service.
 """
 import os
+import secrets
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -21,9 +22,16 @@ DEBUG = env("PFMS_DEBUG", "0") == "1"
 ON_VERCEL = env("VERCEL") == "1"
 
 SECRET_KEY = env("PFMS_SECRET_KEY")
+SECRET_KEY_MISSING = False
 if not SECRET_KEY:
     if DEBUG:
         SECRET_KEY = "dev-only-insecure-key-set-PFMS_SECRET_KEY"  # noqa: S105
+    elif ON_VERCEL:
+        # Build steps (collectstatic, migrate) never use the key, so the build can finish.
+        # Every web request is refused with a clear message until the key is set
+        # (core.middleware.RequireSecretKey), because a throwaway key would break sign-in.
+        SECRET_KEY = secrets.token_urlsafe(50)
+        SECRET_KEY_MISSING = True
     else:
         raise ImproperlyConfigured("Set PFMS_SECRET_KEY (or PFMS_DEBUG=1 for local development).")
 
@@ -47,6 +55,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    "core.middleware.RequireSecretKey",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",

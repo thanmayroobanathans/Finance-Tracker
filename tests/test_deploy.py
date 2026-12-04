@@ -45,3 +45,25 @@ def test_setup_page_creates_owner_once(client):
     })
     assert not m.User.objects.filter(username="intruder").exists()
     assert "create your account" not in client.get(reverse("login")).content.decode()
+
+
+def test_missing_secret_key_refuses_requests(client, settings):
+    settings.SECRET_KEY_MISSING = True
+    response = client.get(reverse("login"))
+    assert response.status_code == 503
+    assert b"PFMS_SECRET_KEY" in response.content
+
+
+def test_vercel_build_without_secret_key_or_database():
+    """Simulate Vercel's build: no PFMS_SECRET_KEY, no DATABASE_URL."""
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    env = {"PATH": os.environ.get("PATH", ""), "VERCEL": "1", "HOME": os.environ.get("HOME", "/tmp")}
+    for args in (["vercel_build"], ["collectstatic", "--noinput", "--dry-run"]):
+        result = subprocess.run([sys.executable, "manage.py", *args], cwd=root, env=env,
+                                capture_output=True, text=True, timeout=120)
+        assert result.returncode == 0, result.stderr

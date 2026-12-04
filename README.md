@@ -123,6 +123,7 @@ You need a laptop for the first steps.
 3. **Add your secret key** before the first deploy. Under Environment Variables, add `PFMS_SECRET_KEY` with a long random value. You can make one with
    `python -c "import secrets; print(secrets.token_urlsafe(50))"`. Mark it Sensitive. Then click **Deploy**.
    The first build will say "No DATABASE_URL yet". That is expected.
+   If you deploy without the key, the build still passes, but every page says "PFMS is deployed but not configured yet" until you add the key and redeploy.
 4. **Add the database.** In the project, go to Storage → Create Database → **Neon** (free plan). Choose an Asia region (Singapore or Mumbai) and connect it to the `pfms` project for Production and Preview.
    This sets `DATABASE_URL` for you.
 5. **Redeploy** from Deployments → ⋯ → Redeploy. The build log should end with "Database is up to date."
