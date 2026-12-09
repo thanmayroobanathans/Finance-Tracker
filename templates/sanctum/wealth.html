@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load sanctum pfms %}
+{% block title %}Wealth{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">अर्थ</span><h1>Wealth over time</h1><p class="reflection-line">{{ line }}</p></div>
+<form method="get" class="card glow rise" novalidate>{% include "core/_fields.html" %}<p style="margin-top:1rem"><button class="primary block" type="submit">Project</button></p>
+  <p class="help">Yearly returns are converted to a monthly rate exactly: (1 + R)^(1/12) − 1. Money doubles about every {{ doubling|dp:1 }} years at your expected return. This is arithmetic, not a forecast.</p></form>
+{% if final %}
+<section class="card hero rise"><div class="label">After {{ form.cleaned_data.years }} years</div><div class="big">{{ final.nominal|inr }}</div>
+  <p class="small muted">About {{ final.real|inr }} in today's money · you put in {{ final.contributed|inr }}</p></section>
+<section class="card">{{ chart }}<div class="legend"><span><i style="background:var(--chart-1)"></i>Nominal</span><span><i style="background:var(--chart-2)"></i>Today's money</span><span><i style="background:var(--chart-3)"></i>Contributed</span></div></section>
+<section class="card"><table><tr><th>Year</th><th class="r">Nominal</th><th class="r">Today's money</th></tr>{% for r in rows %}<tr><td>{{ r.year }}</td><td class="r">{{ r.nominal|inr }}</td><td class="r">{{ r.real|inr }}</td></tr>{% endfor %}</table></section>
+{% endif %}
+<p><a class="btn" href="{% url 'learn' %}">Investing lessons</a></p>
+{% endblock %}

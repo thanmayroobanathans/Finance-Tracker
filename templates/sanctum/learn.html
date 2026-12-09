@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Learn{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">अर्थ</span><h1>Investing, plainly</h1><p>Ten ideas in the spirit of patient, value-minded investing. Educational, not advice: no tips, no product pushing.</p></div>
+{% for title, text in lessons %}<section class="card rise" style="--i:{{ forloop.counter }}"><p class="eyebrow">{{ forloop.counter }}</p><h3>{{ title }}</h3><p class="small" style="color:var(--text)">{{ text }}</p></section>{% endfor %}
+<div class="actions"><a class="btn primary" href="{% url 'wealth' %}">Try the projection</a><a class="btn" href="{% url 'habits' %}">See your small leaks</a></div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load sanctum pfms %}
+{% block title %}VTOP{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">विद्या</span><h1>Academic intelligence</h1>
+  <p>VTOP records are marked <span class="src vtop">VTOP</span>, Sanctum's calculations <span class="src est">estimate</span>, and your own entries <span class="src you">you</span>.</p></div>
+{% include "sanctum/vtop/_status.html" %}
+
+<div class="split">
+<div>
+  <h2>Attendance</h2>
+  {% if att %}
+  <section class="card">
+    {% if not confirmed %}<p class="small muted">Confirm the attendance rule in <a href="{% url 'vtop_settings' %}">permissions</a> to see how many classes you can miss or must attend.</p>{% endif %}
+    {% for r in att %}
+    <div class="att-row {{ r.state }}">
+      <div class="row" style="flex-wrap:nowrap;align-items:baseline">
+        <div style="flex:1;min-width:0"><strong>{{ r.a.course.name }}</strong> <span class="muted small">{{ r.a.course.code }} {{ r.a.component }}</span></div>
+        <div style="flex:0 0 auto;text-align:right"><span class="num" style="font-family:var(--font-display);font-size:1.25rem">{% if r.a.official_percent is not None %}{{ r.a.official_percent|floatformat:"-1" }}%{% else %}{{ r.computed|pct0 }}{% endif %}</span>
+          <span class="src {% if r.a.official_percent is not None %}vtop{% else %}est{% endif %}">{% if r.a.official_percent is not None %}VTOP{% else %}computed{% endif %}</span></div>
+      </div>
+      <div class="bar att-bar" style="--thr:{{ threshold|floatformat:0 }}%"><span style="width:{{ r.computed|floatformat:0 }}%"></span></div>
+      <div class="small muted">{{ r.a.attended }} of {{ r.a.total }} classes <span class="src vtop">VTOP</span>
+        {% if r.can_miss is not None %} · {% if r.state == 'below' %}<span class="warn">attend the next {{ r.must_attend }} to reach {{ threshold|floatformat:0 }}%</span>{% else %}can miss {{ r.can_miss }} and stay at or above {{ threshold|floatformat:0 }}%{% endif %} <span class="src est">estimate</span>{% endif %}</div>
+    </div>
+    {% endfor %}
+    <p class="help">Captured {{ att.0.a.synced_at|ago }}. Classes held since then are not counted.</p>
+  </section>
+  {% else %}<div class="card"><p class="muted small">No attendance yet. Open VTOP's attendance page and sync.</p></div>{% endif %}
+
+  <h2>Preparation plan</h2>
+  {% if studies %}
+  {% for s in studies %}
+  <section class="card">
+    <div class="row" style="flex-wrap:nowrap;align-items:baseline"><h3 style="flex:1">{{ s.a.course.name }} · {{ s.a.title }}</h3><span class="pill {% if s.days <= 3 %}alert{% else %}gold{% endif %}" style="flex:0 0 auto">{{ s.a.due_on|date:"D j M" }}</span></div>
+    <p class="small muted">{{ s.days }} day{{ s.days|pluralize }} away{% if s.a.session %} · {{ s.a.session }}{% endif %}{% if s.a.venue %} · {{ s.a.venue }}{% endif %} <span class="src {% if s.a.source == 'vtop' %}vtop{% else %}you{% endif %}">{% if s.a.source == 'vtop' %}VTOP{% else %}you{% endif %}</span></p>
+    <p class="small" style="color:var(--text)">Suggested: {{ s.dates|length }} session{{ s.dates|length|pluralize }} of about {{ s.minutes }} min, on {% for d in s.dates %}{{ d|date:"D j" }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if s.topics %}, covering {{ s.topics }} listed topic{{ s.topics|pluralize }}{% endif %}. <span class="src est">estimate</span></p>
+    <div class="actions">{% if s.planned %}<span class="pill ok">{{ s.planned }} planned</span>{% else %}
+      <form method="post" action="{% url 'vtop_plan' s.a.pk %}">{% csrf_token %}<button class="small primary" type="submit">Add to Karma</button></form>{% endif %}
+      <a class="btn small" href="{% url 'course_detail' s.a.course_id %}">Topics</a><a class="btn small" href="{% url 'focus' %}">Focus</a></div>
+  </section>
+  {% endfor %}
+  {% else %}<div class="card"><p class="muted small">No dated exams in the next three weeks.</p></div>{% endif %}
+</div>
+<div>
+  <h2>Today's classes</h2>
+  <section class="card">{% if today_classes %}<ul class="list">{% for e in today_classes %}<li><div class="what"><strong>{{ e.title }}</strong><div class="meta">{% if e.location %}{{ e.location }}{% endif %}</div></div><span class="amt">{% if e.starts_at %}{{ e.starts_at|time:"H:i" }}{% endif %}</span> <span class="src {% if e.source == 'vtop' %}vtop{% else %}you{% endif %}">{% if e.source == 'vtop' %}VTOP{% else %}you{% endif %}</span></li>{% endfor %}</ul>
+    {% else %}<p class="muted small">No classes on the timetable today.</p>{% endif %}</section>
+
+  <h2>Workload, next 14 days</h2>
+  <section class="card">{{ load_chart }}<p class="small muted">Hours of class plus preparation spread over the three days before each deadline. <span class="src est">estimate</span>
+    {% if load_peak %}Heaviest: {{ load_peak.0|date:"D j M" }}.{% endif %}</p></section>
+
+  <h2>Deadlines</h2>
+  <section class="card">{% if deadlines %}<ul class="list">{% for a in deadlines %}<li><div class="what"><a href="{% url 'course_detail' a.course_id %}">{{ a.course.name }}: {{ a.title }}</a><div class="meta">{{ a.get_kind_display }}</div></div><span class="pill {% if a.due_on == today %}alert{% endif %}">{{ a.due_on|date:"j M" }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="muted small">Nothing dated.</p>{% endif %}</section>
+</div>
+</div>
+
+{% if trends %}
+<h2>Marks over the semester</h2>
+<div class="grid">{% for t in trends %}<section class="card"><h3>{{ t.course.name }}</h3>{{ t.chart }}<p class="small muted">Percent of each assessment's maximum, in date order.</p></section>{% endfor %}</div>
+{% endif %}
+
+{% if grades %}
+<h2>Results</h2>
+<section class="card">
+  <table><tr><th>Course</th><th>Term</th><th class="r">Credits</th><th class="r">Grade</th></tr>{% for g in grades %}<tr><td>{{ g.code }} {{ g.title }}</td><td>{{ g.term }}</td><td class="r">{{ g.credits|floatformat:"-1" }}</td><td class="r">{{ g.grade }}</td></tr>{% endfor %}</table>
+  {% if gpa is not None %}<p class="small" style="margin-top:0.6rem">Credit-weighted grade points: <strong>{{ gpa|num1 }}</strong> over {{ credits|floatformat:"-1" }} credits <span class="src est">computed</span>. VTOP's own CGPA is authoritative.</p>{% endif %}
+</section>
+{% endif %}
+
+{% if announcements %}
+<h2>Announcements</h2>
+{% for n in announcements %}<section class="card"><h3>{{ n.title }}</h3><p class="small muted">{{ n.posted_on|date:"j M Y" }} <span class="src vtop">VTOP</span></p><p class="small">{{ n.body|truncatechars:400 }}</p></section>{% endfor %}
+{% endif %}
+{% endblock %}

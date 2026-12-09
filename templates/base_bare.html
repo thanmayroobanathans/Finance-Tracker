@@ -1,0 +1,10 @@
+{% extends "_root.html" %}
+{% load sanctum %}
+{% block body_class %}bare{% endblock %}
+{% block body %}
+{% include "_cosmos.html" %}
+<div class="bare-wrap"><div class="bare-card rise">
+  {% if messages %}<ul class="messages">{% for message in messages %}<li class="msg {{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+  {% block content %}{% endblock %}
+</div></div>
+{% endblock %}

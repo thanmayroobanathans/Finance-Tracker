@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Notices{% endblock %}
+{% block content %}
+<div class="page-head rise"><h1>Notices</h1><p>Only what is worth your attention, once. Nothing is sent outside this app.</p></div>
+{% if items %}
+<section class="card rise"><ul class="list">{% for n in items %}
+  <li><div class="what">{% if n.link %}<a href="{{ n.link }}">{{ n.title }}</a>{% else %}<strong>{{ n.title }}</strong>{% endif %}{% if n.body %}<div class="meta">{{ n.body }}</div>{% endif %}<div class="meta">{{ n.created_at|date:"j M, H:i" }}</div></div>
+  {% if not n.read %}<span class="pill gold">new</span>{% endif %}</li>{% endfor %}</ul></section>
+<form method="post">{% csrf_token %}<button type="submit">Mark all as read</button></form>
+{% else %}{% include "_empty.html" with empty=empty %}{% endif %}
+{% endblock %}

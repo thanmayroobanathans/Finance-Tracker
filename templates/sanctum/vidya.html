@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load sanctum pfms %}
+{% block title %}Vidya{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">विद्या</span><h1>Vidya · Study</h1>
+  <p>Know where each course stands, what it will take, and what is due. Marks are information; preparation is the part you control.</p></div>
+{% url 'course_add' as course_add_url %}
+{% if rows %}
+<div class="grid rise" style="--i:1">
+  <div class="card stat"><div class="label">Courses</div><div class="value">{{ rows|length }}</div><div class="sub">{{ due_topics }} topic{{ due_topics|pluralize }} due for recall</div></div>
+  <div class="card stat"><div class="label">Planning estimate (10-pt)</div><div class="value">{% if gpa is None %}—{% else %}{{ gpa|num1 }}{% endif %}</div><div class="sub">From marks so far. Actual grades are relative.</div></div>
+</div>
+<h2>Courses</h2>
+{% for r in rows %}
+<a class="card rise" href="{% url 'course_detail' r.course.pk %}" style="display:block;text-decoration:none;color:inherit;--i:{{ forloop.counter }}">
+  <div class="row" style="align-items:baseline;flex-wrap:nowrap"><div><h3>{{ r.course.name }}</h3><div class="small muted">{{ r.course.code }} · {{ r.course.credits }} credits · {{ r.course.get_kind_display }}</div></div>
+    <div style="text-align:right;flex:0 0 auto"><span class="pill gold">{% if r.standing.projected_percent is None %}No marks yet{% else %}Tracking {{ r.band }}{% endif %}</span></div></div>
+  <div class="bar" aria-hidden="true"><span style="width:{{ r.standing.earned|progress:r.course.target_percent }}%"></span></div>
+  <div class="small muted" style="margin-top:0.3rem">{{ r.standing.earned|num1 }} of {{ r.course.target_percent }} points toward your target{% if r.standing.needed_percent is not None %} · need {{ r.standing.needed_percent|pct0 }} on the rest{% endif %}</div>
+</a>
+{% endfor %}
+{% else %}
+{% include "_empty.html" with empty=empty cta_url=course_add_url cta_label="Add a course" %}
+{% endif %}
+<div class="actions"><a class="btn primary" href="{% url 'course_add' %}">{% icon 'plus' 18 %} Add a course</a><a class="btn" href="{% url 'vtop' %}">VTOP sync</a><a class="btn" href="{% url 'revise' %}">Revise now{% if due_topics %} ({{ due_topics }}){% endif %}</a></div>
+{% if upcoming %}
+<h2>Coming up</h2>
+<section class="card"><ul class="list">{% for a in upcoming %}<li><div class="what"><a href="{% url 'course_detail' a.course_id %}">{{ a.course.name }} · {{ a.title }}</a><div class="meta">{{ a.get_kind_display }} · {{ a.weight|floatformat:"-1" }}% of the course</div></div><span class="pill">{{ a.due_on|date:"D j M" }}</span></li>{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

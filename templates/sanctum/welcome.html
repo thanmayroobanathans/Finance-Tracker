@@ -1,0 +1,42 @@
+{% extends "_root.html" %}
+{% load static sanctum %}
+{% block title %}Welcome{% endblock %}
+{% block body_class %}stage-page{% endblock %}
+{% block body %}
+<div class="stage">
+  <canvas data-cosmos="1.3"></canvas>
+  {% motif 'mandala' 'big-mandala' %}
+  {% motif 'feather' 'big-feather' %}
+  <div class="horizon" aria-hidden="true">{% motif 'palace' 'palace' %}</div>
+  <div class="wordmark">{% motif 'knot' 'mark' %}<span>SANCTUM</span></div>
+  <button class="skip" type="button">Skip</button>
+
+  <div class="slides" aria-live="polite">
+    {% for sa, title, text in slides %}
+    <section class="slide">
+      <span class="sa" lang="sa">{{ sa }}</span>
+      <h1>{{ title }}</h1>
+      <p>{{ text }}</p>
+    </section>
+    {% endfor %}
+    <section class="slide">
+      <span class="sa" lang="sa">सन्मार्ग</span>
+      <h1>Enter your sanctuary</h1>
+      <p class="final-line">{{ line }}</p>
+      <p class="small" style="color:#b5bade">Your records stay in your own database. Nothing is sold, shared or sent to an outside service.</p>
+    </section>
+  </div>
+
+  <div class="stage-nav">
+    <div class="pips" aria-hidden="true">{% for _ in slides %}<i></i>{% endfor %}<i></i></div>
+    <button id="next" class="btn primary" type="button">Continue</button>
+    <div id="enter-actions" class="row tight" hidden>
+      {% if first_run %}
+      <a class="btn primary" href="{% url 'setup_owner' %}">Begin</a>
+      {% else %}
+      <a class="btn primary" href="{% url 'login' %}">Enter</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

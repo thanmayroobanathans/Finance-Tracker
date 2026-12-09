@@ -3,12 +3,76 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from core import views
+from sanctum import views as sv
+from sanctum.vtop import views as vv
 
-admin.site.site_header = "PFMS admin"
-admin.site.site_title = "PFMS"
+admin.site.site_header = "Sanctum admin"
+admin.site.site_title = "Sanctum"
 
 urlpatterns = [
-    path("", views.home, name="home"),
+    path("", sv.sanctuary, name="sanctuary"),
+    path("welcome/", sv.welcome, name="welcome"),
+    path("begin/", sv.begin, name="begin"),
+    path("artha/", views.home, name="home"),
+    path("artha/wealth/", sv.wealth, name="wealth"),
+    path("artha/budget/", sv.budget, name="budget"),
+    path("artha/learn/", sv.learn, name="learn"),
+    path("vidya/", sv.vidya, name="vidya"),
+    path("vidya/revise/", sv.revise, name="revise"),
+    path("vidya/courses/new/", sv.course_add, name="course_add"),
+    path("vidya/courses/<int:pk>/", sv.course_detail, name="course_detail"),
+    path("vidya/courses/<int:pk>/edit/", sv.course_edit, name="course_edit"),
+    path("vidya/courses/<int:pk>/archive/", sv.course_archive, name="course_archive"),
+    path("vidya/courses/<int:pk>/assessments/", sv.assessment_add, name="assessment_add"),
+    path("vidya/courses/<int:pk>/topics/", sv.topic_add, name="topic_add"),
+    path("vidya/assessments/<int:pk>/score/", sv.assessment_score, name="assessment_score"),
+    path("vidya/assessments/<int:pk>/delete/", sv.assessment_delete, name="assessment_delete"),
+    path("vidya/topics/<int:pk>/review/", sv.topic_review, name="topic_review"),
+    path("vidya/topics/<int:pk>/delete/", sv.topic_delete, name="topic_delete"),
+    path("karma/", sv.tasks, name="tasks"),
+    path("karma/<int:pk>/<str:action>/", sv.task_action, name="task_action"),
+    path("karma/week/", sv.week, name="week"),
+    path("karma/focus/", sv.focus, name="focus"),
+    path("karma/focus/log/", sv.focus_log, name="focus_log"),
+    path("karma/focus/<int:pk>/", sv.focus_done, name="focus_done"),
+    path("calendar/", sv.calendar, name="calendar"),
+    path("calendar/new/", sv.event_add, name="event_add"),
+    path("calendar/<int:pk>/delete/", sv.event_delete, name="event_delete"),
+    path("abhyasa/", sv.practices, name="practices"),
+    path("abhyasa/<int:pk>/toggle/", sv.practice_toggle, name="practice_toggle"),
+    path("abhyasa/<int:pk>/archive/", sv.practice_archive, name="practice_archive"),
+    path("abhyasa/urges/", sv.urges, name="urges"),
+    path("sankalpa/", sv.ambitions, name="ambitions"),
+    path("sankalpa/new/", sv.ambition_add, name="ambition_add"),
+    path("sankalpa/<int:pk>/", sv.ambition_detail, name="ambition_detail"),
+    path("sankalpa/<int:pk>/milestones/", sv.milestone_add, name="milestone_add"),
+    path("sankalpa/<int:pk>/status/", sv.ambition_status, name="ambition_status"),
+    path("sankalpa/<int:pk>/achieved/", sv.achievement, name="achievement"),
+    path("sankalpa/milestones/<int:pk>/toggle/", sv.milestone_toggle, name="milestone_toggle"),
+    path("smriti/", sv.reflect, name="reflect"),
+    path("margdarshak/", sv.mentor, name="mentor"),
+    path("margdarshak/clear/", sv.mentor_clear, name="mentor_clear"),
+    path("insight/", sv.insight, name="insight"),
+    path("notifications/", sv.notifications, name="notifications"),
+    path("settings/profile/", sv.profile_settings, name="profile_settings"),
+    path("settings/theme/", sv.set_theme, name="set_theme"),
+    path("settings/data/", sv.data_page, name="data"),
+    path("settings/data/export.json", sv.export_json, name="export_json"),
+    path("settings/data/transactions.csv", sv.export_csv, name="export_csv"),
+    path("settings/data/restore/", sv.restore, name="restore"),
+    path("settings/data/erase/", sv.wipe, name="wipe"),
+    path("vtop/", vv.dashboard, name="vtop"),
+    path("vtop/connect/", vv.connect, name="vtop_connect"),
+    path("vtop/capture/", vv.capture, name="vtop_capture"),
+    path("vtop/receive/", vv.receive, name="vtop_receive"),
+    path("vtop/imports/", vv.imports, name="vtop_imports"),
+    path("vtop/imports/<int:pk>/", vv.import_detail, name="vtop_import"),
+    path("vtop/settings/", vv.vtop_settings, name="vtop_settings"),
+    path("vtop/disconnect/", vv.disconnect, name="vtop_disconnect"),
+    path("vtop/plan/<int:pk>/", vv.add_plan, name="vtop_plan"),
+    path("sw.js", sv.service_worker, name="sw"),
+    path("manifest.webmanifest", sv.manifest, name="manifest"),
+    path("offline/", sv.offline, name="offline"),
     path("add/", views.quick_add, name="quick_add"),
     path("add/undo/", views.undo_last, name="undo_last"),
     path("money-in/", views.money_in, name="money_in"),
@@ -27,3 +91,7 @@ urlpatterns = [
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("admin/", admin.site.urls),
 ]
+
+handler404 = "sanctum.views.error_404"
+handler500 = "sanctum.views.error_500"
+handler403 = "sanctum.views.error_403"

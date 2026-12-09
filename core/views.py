@@ -425,9 +425,8 @@ def settings_view(request):
             "purchase_alert_threshold": s.purchase_alert_threshold, "min_sip_amount": s.min_sip_amount,
             "theme": s.theme,
         })
-    return render(request, "core/form_page.html", {
-        "form": form, "title": "Settings", "submit": "Save settings", "back": reverse("home"),
-    })
+    from sanctum import wisdom
+    return render(request, "sanctum/settings.html", {"form": form, "principles": wisdom.PRINCIPLES})
 
 
 # --------------------------------------------------------------------------- first-run owner account
@@ -455,7 +454,7 @@ def setup_owner(request):
                 provision_user(user)
             login(request, user)
             messages.success(request, "Your account is ready. This setup page is now closed.")
-            return redirect("home")
+            return redirect("begin")
     else:
         form = OwnerCreationForm()
     return render(request, "core/form_page.html", {

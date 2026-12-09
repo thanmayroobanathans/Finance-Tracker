@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Margdarshak{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">मार्गदर्शक</span><h1>Your mentor</h1>
+  <p>A calm, practical counsel that reads your own records. It reasons from your data and a few fixed principles. It is not a divine authority, a therapist or a doctor.</p></div>
+{% if not history %}
+  <h2>What stands out now</h2>
+  {% for i in insights %}{% include "_insight.html" %}{% endfor %}
+{% endif %}
+<div class="chat" aria-live="polite">
+  {% for m in history %}<div class="bubble {{ m.role }}"><span class="who">{% if m.role == 'user' %}You{% else %}Mentor{% endif %}</span>{{ m.text }}</div>{% endfor %}
+</div>
+<form method="post" class="card glow compose" data-quiet>
+  {% csrf_token %}
+  <div class="starters" role="group" aria-label="Suggestions">{% for s in starters %}<button type="button" onclick="var t=document.getElementById('mtext');t.value='{{ s|escapejs }}';t.form.submit()">{{ s }}</button>{% endfor %}</div>
+  <div class="inline-form" style="margin-top:0.5rem"><input id="mtext" name="text" maxlength="500" placeholder="Ask for a plan, or tell me what happened…" autocomplete="off" required aria-label="Message"><button class="primary" type="submit">Ask</button></div>
+</form>
+{% if history %}<form method="post" action="{% url 'mentor_clear' %}">{% csrf_token %}<button class="link small" type="submit">Clear this conversation</button></form>{% endif %}
+<p class="small muted">Conversations stay in your own database and are included in your backup. Delete them any time.</p>
+{% endblock %}

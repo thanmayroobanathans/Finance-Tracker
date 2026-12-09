@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "core",
+    "sanctum",
 ]
 
 MIDDLEWARE = [
@@ -79,6 +80,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "core.context.pfms",
+                "sanctum.context.sanctum",
             ],
         },
     },
@@ -126,8 +128,8 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "home"
-LOGOUT_REDIRECT_URL = "login"
+LOGIN_REDIRECT_URL = "sanctuary"
+LOGOUT_REDIRECT_URL = "welcome"
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 30  # stay signed in on your phone for 30 days
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
@@ -146,3 +148,7 @@ if ON_VERCEL and not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365
+
+# Origins of the official VTOP portal that the in-browser capture may send data from (comma-separated).
+VTOP_ORIGINS = [o.strip() for o in env("PFMS_VTOP_ORIGINS", "https://vtop.vit.ac.in").split(",") if o.strip()]
+VTOP_LOGIN_URL = env("PFMS_VTOP_URL", "https://vtop.vit.ac.in/vtop/")

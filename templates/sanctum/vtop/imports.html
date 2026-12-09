@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}VTOP history{% endblock %}
+{% block content %}
+<div class="page-head rise"><p class="small"><a href="{% url 'vtop' %}">← VTOP</a></p><h1>Sync history</h1><p>Every capture, what it found, and what you decided. Failed captures changed nothing.</p></div>
+{% if items %}
+<section class="card rise"><ul class="list">{% for i in items %}
+  <li><div class="what">{% if i.status == 'preview' %}<a href="{% url 'vtop_import' i.pk %}">{% endif %}<strong>{% for k, v in labels.items %}{% if k == i.category %}{{ v }}{% endif %}{% endfor %}{% if i.category == 'unknown' %}Unrecognised page{% endif %}</strong>{% if i.status == 'preview' %}</a>{% endif %}
+    <div class="meta">{{ i.created_at|date:"j M, H:i" }} · via {{ i.origin }}{% if i.counts %} · {{ i.counts.create|default:0 }} new, {{ i.counts.update|default:0 }} changed, {{ i.counts.same|default:0 }} same{% if i.counts.conflict %}, {{ i.counts.conflict }} conflicts{% endif %}{% endif %}{% if i.message %} · {{ i.message }}{% endif %}</div></div>
+    <span class="pill {% if i.status == 'applied' %}ok{% elif i.status == 'failed' %}alert{% elif i.status == 'preview' %}gold{% endif %}">{% if i.status == 'preview' %}to review{% else %}{{ i.status }}{% endif %}</span></li>
+{% endfor %}</ul></section>
+{% else %}<div class="card empty"><h3>No captures yet</h3><p>Sync from VTOP and each capture will be listed here.</p><a class="btn primary" href="{% url 'vtop_capture' %}">Sync now</a></div>{% endif %}
+{% endblock %}

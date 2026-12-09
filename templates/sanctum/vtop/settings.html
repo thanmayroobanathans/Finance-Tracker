@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}VTOP permissions{% endblock %}
+{% block content %}
+<div class="page-head rise"><p class="small"><a href="{% url 'vtop' %}">← VTOP</a></p><h1>VTOP permissions</h1><p>Status: {{ health.label }}. Mode: capture (no live session, no stored credentials). Connected {{ link.connected_at|date:"j M Y" }}.</p></div>
+<form method="post" class="card glow rise">
+  {% csrf_token %}
+  <h3>Data Sanctum may keep</h3>
+  {% for key, label in categories %}<div class="check"><label><input type="checkbox" name="scopes" value="{{ key }}" {% if key in link.scopes %}checked{% endif %}> {{ label }}</label></div>{% endfor %}
+  <h3 style="margin-top:1.2rem">Attendance rule</h3>
+  <label for="thr">Minimum attendance (%)</label><input id="thr" name="threshold" type="number" min="1" max="100" value="{{ link.attendance_threshold }}">
+  <div class="check"><label><input type="checkbox" name="threshold_confirmed" {% if link.threshold_confirmed %}checked{% endif %}> I have checked this against my current academic regulations</label></div>
+  <p class="help">VIT's widely reported rule is 75% per course, with exceptions (for example, relaxation for high CGPA) that depend on your regulations. Projections such as "classes you can miss" appear only after you confirm, and they count classes exactly as VTOP counts them; they cannot account for on-duty or medical adjustments.</p>
+  <h3 style="margin-top:1.2rem">Planning</h3>
+  <div class="check"><label><input type="checkbox" name="tasks_from_assignments" {% if link.tasks_from_assignments %}checked{% endif %}> Create a Karma task for each assignment deadline</label></div>
+  <p style="margin-top:1rem"><button class="primary block" type="submit">Save</button></p>
+</form>
+<h2>Disconnect</h2>
+<section class="card">
+  <p class="small">Disconnecting removes your consent and sync history. Sanctum holds no VTOP session to revoke; if you used the companion with <code>--remember</code>, also run <code>python manage.py vtop_connect --forget</code> on that computer, and log out of VTOP there.</p>
+  <form method="post" action="{% url 'vtop_disconnect' %}" class="actions">{% csrf_token %}
+    <button name="erase" value="0" type="submit">Disconnect, keep imported records</button>
+    <button class="danger" name="erase" value="1" type="submit">Disconnect and erase VTOP data</button></form>
+</section>
+{% endblock %}

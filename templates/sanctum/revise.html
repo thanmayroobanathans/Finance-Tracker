@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Revise{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">अभ्यास</span><h1>Recall</h1><p>Try to recall each topic before looking it up. Be honest: a shaky answer now is the cheapest place to find the gap.</p></div>
+{% if due %}
+<section class="card rise"><ul class="list">
+  {% for t in due %}<li style="flex-wrap:wrap"><div class="what"><strong>{{ t.title }}</strong><div class="meta">{{ t.course.name }}</div></div>
+    <form method="post" action="{% url 'topic_review' t.pk %}" class="row tight">{% csrf_token %}<input type="hidden" name="next" value="{% url 'revise' %}">
+      <button class="small primary" name="recalled" value="1" type="submit">Recalled</button><button class="small" name="recalled" value="0" type="submit">Shaky</button></form></li>{% endfor %}
+</ul></section>
+{% else %}
+<div class="card empty rise">{% motif 'feather' %}<h3>Nothing due for recall</h3><p>You are up to date. Rest is part of the method.</p></div>
+{% endif %}
+{% if upcoming %}<h2>Next</h2><section class="card"><ul class="list">{% for t in upcoming %}<li><div class="what">{{ t.title }}<div class="meta">{{ t.course.name }}</div></div><span class="pill">{{ t.next_review_on|date:"j M" }}</span></li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

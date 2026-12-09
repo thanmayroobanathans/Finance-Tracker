@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Week{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">कर्म</span><h1>The week</h1><p>Plan lightly. Choose a few essential things per day and leave room for the unexpected.</p></div>
+<div class="actions" style="margin:0 0 0.8rem"><a class="btn small" href="?w={{ w|add:'-1' }}">← Earlier</a><a class="btn small" href="?w=0">This week</a><a class="btn small" href="?w={{ w|add:'1' }}">Later →</a></div>
+<div class="week-grid">
+  {% for d in days %}
+  <section class="card day {% if d.is_today %}today{% endif %}" style="--i:{{ forloop.counter }}">
+    <h3>{{ d.date|date:"D" }} <span class="muted small">{{ d.date|date:"j M" }}</span></h3>
+    {% for a in d.due %}<span class="chip exam">{{ a.course.name }}: {{ a.title }}</span>{% endfor %}
+    {% for e in d.events %}<span class="chip {{ e.kind }}">{% if e.starts_at %}{{ e.starts_at|time:"H:i" }} {% endif %}{{ e.title }}</span>{% endfor %}
+    {% for t in d.tasks %}<span class="chip">{{ t.title }}</span>{% endfor %}
+    {% for t in d.done %}<span class="chip done">{{ t.title }}</span>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+<h2>Not yet placed</h2>
+{% if unplanned %}
+<section class="card"><ul class="list">{% for t in unplanned %}
+  <li style="flex-wrap:wrap"><div class="what"><strong>{{ t.title }}</strong><div class="meta">{{ t.get_weight_display }}{% if t.due_on %} · due {{ t.due_on|date:"j M" }}{% endif %}</div></div>
+    <form method="post" action="{% url 'task_action' t.pk 'plan' %}" class="inline-form" style="width:auto">{% csrf_token %}<input type="hidden" name="next" value="{% url 'week' %}"><input type="date" name="day" value="{{ days.0.date|date:'Y-m-d' }}" style="width:9.5rem;min-height:38px" aria-label="Plan {{ t.title }} for"><button class="small" type="submit">Plan</button></form></li>
+{% endfor %}</ul></section>
+{% else %}<div class="card"><p class="muted small">Everything open has a day.</p></div>{% endif %}
+{% endblock %}

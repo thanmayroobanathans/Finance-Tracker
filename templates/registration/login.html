@@ -1,9 +1,13 @@
-{% extends "base.html" %}
+{% extends "base_bare.html" %}
+{% load sanctum %}
 {% block title %}Sign in{% endblock %}
 {% block content %}
-<h1>Sign in</h1>
+<div class="brand" style="display:flex">{% motif 'knot' 'mark' %}Sanctum</div>
+<p class="eyebrow" style="text-align:center">आश्रय · Sanctuary</p>
+<h1>Welcome back</h1>
+<p class="lead small">Return to the work that is yours.</p>
 {% if needs_setup %}<p class="card">New install: <a href="{% url 'setup_owner' %}">create your account</a> first.</p>{% endif %}
-<form method="post" class="card">
+<form method="post" class="card glow">
   {% csrf_token %}
   {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
   <label for="id_username">Username</label>
@@ -11,7 +15,7 @@
   <label for="id_password">Password</label>
   <input id="id_password" name="password" type="password" autocomplete="current-password" required>
   <input type="hidden" name="next" value="{{ next }}">
-  <p style="margin-top:1rem"><button class="primary block" type="submit">Sign in</button></p>
+  <p style="margin-top:1.1rem"><button class="primary block" type="submit">Enter</button></p>
 </form>
-<p class="muted small">Passwords are stored only as Argon2 hashes.</p>
+<p class="muted small" style="text-align:center">Passwords are stored only as Argon2 hashes. <a href="{% url 'welcome' %}">The philosophy</a></p>
 {% endblock %}

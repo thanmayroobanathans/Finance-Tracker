@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Sync VTOP{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">विद्या</span><h1>Sync from VTOP</h1>
+  <p>Log in at <a href="{{ vtop_url }}" target="_blank" rel="noopener">VTOP</a> first. Then use whichever method suits the device you are on.</p></div>
+
+<section class="card glow rise" style="--i:1">
+  <p class="eyebrow">On your laptop · recommended</p>
+  <h3>The companion browser</h3>
+  <p class="small" style="color:var(--text)">Opens VTOP in a visible browser window on your own computer. You log in normally; then simply visit Attendance, Time Table, Marks, Exam Schedule, Grades. Each page's tables are read as it appears and staged here for review. The session never leaves your machine and is discarded when the window closes (unless you choose <code>--remember</code>).</p>
+  <pre class="code">pip install -r requirements-companion.txt
+python -m playwright install chromium
+python manage.py vtop_connect --user {{ username }}</pre>
+  <p class="help">Run it from this project folder with the same database settings as this site (for a hosted site, set <code>DATABASE_URL</code>). Options: <code>--remember</code> keeps the VTOP session in a private folder for next time, <code>--forget</code> deletes it, <code>--apply-safe</code> applies changes that have no conflicts.</p>
+</section>
+
+<section class="card rise" style="--i:2">
+  <p class="eyebrow">Any desktop browser</p>
+  <h3>The capture bookmark</h3>
+  <p class="small" style="color:var(--text)">Drag this to your bookmarks bar. On any VTOP page showing a table, click it: you will see what it found, then send it here.</p>
+  <p><a class="btn primary" href="{{ bookmarklet }}" onclick="event.preventDefault();alert('Drag this button to your bookmarks bar, then click it while on a VTOP page.')">{% icon 'vidya' 18 %} Sanctum capture</a></p>
+  <p class="help">It reads only what is on screen, sends no request to VTOP, and passes tables to this site through your own browser. If the portal blocks the hand-off, it offers a Copy button instead: paste the result below.</p>
+</section>
+
+<section class="card rise" style="--i:3">
+  <p class="eyebrow">Phone, or anywhere</p>
+  <h3>Paste or upload</h3>
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <label for="v-text">Select the table on the VTOP page, copy, and paste here</label>
+    <textarea id="v-text" name="text" rows="6" placeholder="Course Code	Course Title	Attended Classes	Total Classes	Attendance %…"></textarea>
+    <label for="v-file">…or upload the page saved from your browser (File › Save page as, .html), or a CSV</label>
+    <input id="v-file" type="file" name="file" accept=".html,.htm,.txt,.csv,text/html,text/plain,text/csv">
+    <div class="row">
+      <div><label for="v-cat">What is it?</label><select id="v-cat" name="category"><option value="">Recognise automatically</option>{% for k, l in categories %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></div>
+      <div><label for="v-course">Course (only for marks tables without a code)</label><select id="v-course" name="course"><option value="">—</option>{% for c in courses %}<option value="{{ c.pk }}">{{ c.code }} {{ c.name }}</option>{% endfor %}</select></div>
+    </div>
+    <p style="margin-top:1rem"><button class="primary block" type="submit">Read it</button></p>
+    <p class="help">Never paste your password here; Sanctum never asks for it. Only recognised columns are kept; the pasted text itself is discarded after reading.</p>
+  </form>
+</section>
+{% endblock %}

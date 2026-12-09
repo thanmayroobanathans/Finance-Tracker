@@ -33,7 +33,7 @@ def test_setup_page_creates_owner_once(client):
     response = client.post(reverse("setup_owner"), {
         "username": "me", "password1": "a-long-owner-password-1", "password2": "a-long-owner-password-1",
     })
-    assert response.status_code == 302 and response["Location"] == reverse("home")
+    assert response.status_code == 302 and response["Location"] == reverse("begin")
     owner = m.User.objects.get(username="me")
     assert owner.is_superuser and owner.password.startswith("argon2")
     assert m.Category.objects.filter(user=owner).exists()

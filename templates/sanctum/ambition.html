@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+<div class="page-head rise"><p class="small"><a href="{% url 'ambitions' %}">← Ambitions</a></p><h1>{{ a.title }}</h1>{% if a.why %}<p class="reflection-line">{{ a.why }}</p>{% endif %}</div>
+<section class="card hero glow rise" style="--i:1">
+  <div class="label">{{ a.get_area_display }}{% if a.target_date %} · by {{ a.target_date|date:"j M Y" }}{% endif %} · {{ a.get_status_display }}</div>
+  <div class="big">{{ pct }}%</div><div class="bar"><span style="width:{{ pct }}%"></span></div>
+  {% if a.metric_target is not None %}
+  <form method="post" class="inline-form" style="margin-top:0.8rem">{% csrf_token %}
+    <input name="metric_current" inputmode="decimal" value="{{ a.metric_current|default_if_none:''|floatformat:'-2' }}" aria-label="Current {{ a.metric_unit }}"><button type="submit">Update</button></form>
+  <p class="small muted">{{ a.metric_start|floatformat:"-2" }} → {{ a.metric_target|floatformat:"-2" }} {{ a.metric_unit }}</p>
+  {% endif %}
+</section>
+<h2>Milestones</h2>
+<section class="card">
+  {% if milestones %}<ul class="list">{% for m in milestones %}<li>
+    <form method="post" action="{% url 'milestone_toggle' m.pk %}" class="inline">{% csrf_token %}<button class="tick {% if m.done_on %}on{% endif %}" type="submit" aria-label="Toggle {{ m.title }}">{% icon 'karma' 16 %}</button></form>
+    <div class="what"><strong class="{% if m.done_on %}void{% endif %}">{{ m.title }}</strong><div class="meta">{% if m.done_on %}reached {{ m.done_on|date:"j M" }}{% elif m.due_on %}by {{ m.due_on|date:"j M Y" }}{% else %}no date{% endif %}</div></div></li>{% endfor %}</ul>
+  {% else %}<p class="muted small">No milestones yet. Break the ambition into steps you could finish in a month or two.</p>{% endif %}
+  <form method="post" action="{% url 'milestone_add' a.pk %}">{% csrf_token %}<details><summary>Add a milestone</summary>{% include "core/_fields.html" with form=m_form %}<p style="margin-top:0.8rem"><button class="primary" type="submit">Add</button></p></details></form>
+</section>
+{% if tasks or practices %}<h2>What serves it</h2><section class="card"><ul class="list">{% for t in tasks %}<li><div class="what">{{ t.title }}</div><span class="pill">task</span></li>{% endfor %}{% for p in practices %}<li><div class="what">{{ p.name }}</div><span class="pill">practice</span></li>{% endfor %}</ul></section>{% endif %}
+<form method="post" action="{% url 'ambition_status' a.pk %}" class="actions">{% csrf_token %}
+  {% if a.status != 'achieved' %}<button class="primary" name="status" value="achieved" type="submit">Mark achieved</button>{% endif %}
+  {% if a.status == 'active' %}<button name="status" value="paused" type="submit">Pause</button><button name="status" value="released" type="submit">Release it</button>{% else %}<button name="status" value="active" type="submit">Make active</button>{% endif %}
+</form>
+<p class="small muted">Releasing an ambition that no longer serves you is a choice, not a failure.</p>
+{% endblock %}

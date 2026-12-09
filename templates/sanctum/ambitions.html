@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Sankalpa{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">संकल्प</span><h1>Sankalpa · Ambitions</h1><p>Long arcs, honestly measured. Each ambition has a reason, milestones you can reach, and room to be revised.</p></div>
+{% for r in active %}
+<a class="card rise" href="{% url 'ambition_detail' r.a.pk %}" style="display:block;text-decoration:none;color:inherit;--i:{{ forloop.counter }}">
+  <div class="row" style="align-items:baseline;flex-wrap:nowrap"><h3>{{ r.a.title }}</h3><span class="pill gold" style="flex:0 0 auto">{{ r.a.get_area_display }}</span></div>
+  {% if r.a.why %}<p class="small muted">{{ r.a.why }}</p>{% endif %}
+  <div class="bar"><span style="width:{{ r.pct }}%"></span></div>
+  <div class="small muted" style="margin-top:0.3rem">{{ r.pct }}%{% if r.a.target_date %} · by {{ r.a.target_date|date:"j M Y" }}{% endif %}{% if r.next %} · next: {{ r.next.title }}{% endif %}</div>
+</a>
+{% empty %}
+{% include "_empty.html" with empty=empty %}
+{% endfor %}
+<div class="actions"><a class="btn primary" href="{% url 'ambition_add' %}">{% icon 'plus' 18 %} New ambition</a></div>
+{% if other %}<h2>Set down or reached</h2><section class="card"><ul class="list">{% for r in other %}<li><div class="what"><a href="{% url 'ambition_detail' r.a.pk %}">{{ r.a.title }}</a></div><span class="pill">{{ r.a.get_status_display }}</span></li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

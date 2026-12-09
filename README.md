@@ -1,4 +1,57 @@
-# PFMS: Personal Finance Management System (website)
+# Sanctum: a personal strategic sanctuary (built on PFMS)
+
+One calm, cinematic place for a first-year engineering student's money, study, tasks, focus, habits, goals and reflection.
+The identity draws on the Mahabharata and Gita themes (Karma Yoga, Viveka, Samatvam, Indriya Nigraha, Abhyasa, Vairagya) as
+practical reasoning: no religious pressure, no shame, no belief required. Visuals are original: midnight blue, indigo, antique gold,
+ivory and peacock green, with feather, flute, mandala and palace-silhouette motifs.
+
+| Module | Route | What it does |
+|---|---|---|
+| Sanctuary | `/` | Today's three, focus ring, safe-to-spend, insights, practices, upcoming deadlines |
+| Karma | `/karma/` | Tasks weighted by how much they matter, weekly planner, focus timer (works offline) |
+| Vidya | `/vidya/` | Courses, weighted assessments, needed-average maths, spaced recall (1/3/7/14/30/60 days) |
+| Artha | `/artha/` | The original ledger, plus budget envelopes, pay-yourself-first plan, wealth projection, investing lessons |
+| Abhyasa | `/abhyasa/` | Forgiving practices ("never miss twice"), urge log with ten-minute pause and trigger patterns |
+| Sankalpa | `/sankalpa/` | Ambitions with milestones and measurable metrics, achievement screen |
+| Smriti | `/smriti/` | Evening review (action, attachment, learning, tomorrow), mood and energy |
+| Margdarshak | `/margdarshak/` | Rule-based mentor that reasons from your own records. No external AI; it says so on the page |
+| Insight, Calendar, Notices | `/insight/` `/calendar/` `/notifications/` | Analytics as server-side SVG, timetable and deadlines, de-duplicated in-app notices |
+
+**Design system:** `static/css/tokens.css` (colour, type, space, motion), `app.css` (components), `cinema.css` (atmosphere, onboarding, gate, loader).
+Dark and light themes, `prefers-reduced-motion` and a profile switch both stop all motion. No external fonts, libraries or images.
+**Offline:** a service worker caches the shell and visited pages (cleared on sign out); focus sessions queue on the device and sync later.
+**Data:** `/settings/data/` exports everything as JSON, transactions as CSV, restores non-ledger data atomically, and erases it on request.
+`python manage.py seed_demo && python manage.py seed_sanctum` fills a demo user. Run `pytest` for the full suite.
+
+## VTOP: academic sync (`/vtop/`)
+
+**The limitation, stated plainly.** VIT publishes no API for students, and no OAuth or delegated-login flow that a third-party
+app could use. Sanctum therefore never sees your VTOP password, never relays its CAPTCHA and never holds a VTOP session on a server.
+You sign in on VTOP's own page, and you decide when data moves. There is no automatic background sync, because that would need a
+stored session or password on a server. Built in a sandbox that could not reach vtop.vit.ac.in, so it has **not yet been run
+against the live portal**. Recognition is by column headers rather than fixed HTML, and every capture is previewed before anything is saved.
+
+| Method | Where | How it works |
+|---|---|---|
+| Companion browser | Your laptop | `pip install -r requirements-companion.txt`, `python -m playwright install chromium`, `python manage.py vtop_connect --user <you>`. A visible Chromium window opens VTOP; you log in yourself (CAPTCHA included). As you visit Attendance, Time Table, Marks, Exam Schedule or Grades, it reads the tables already on screen (no extra requests to VTOP) and stages them. It logs you out of VTOP and discards the session when you close it, unless you pass `--remember` (a private profile folder; `--forget` deletes it). `--apply-safe` applies changes that have no conflicts. |
+| Capture bookmark | Any desktop browser | A bookmarklet from `/vtop/capture/` reads the tables on the VTOP page you are viewing and hands them to Sanctum through your own browser (`postMessage`, origin-checked, CSRF-protected). If the portal blocks the hand-off, it offers a Copy button instead. |
+| Paste or upload | Phone, anywhere | Copy a table from VTOP, or upload a saved page or CSV. |
+
+**Pipeline:** tables → header recognition (attendance, marks, exams, assignments, courses, timetable grid, grades, calendar,
+announcements) → validation (attended ≤ total, scored ≤ max, plausible dates) → only recognised columns are kept, and the raw input
+is discarded → a preview showing new, changed, unchanged and **conflicts** with your own entries (choose *Use VTOP* or *Keep mine*)
+→ apply. Records carry provenance (`vtop` or `you`), and calculations are marked `estimate`. Imports are rate-limited
+(40 per 10 minutes), duplicate rows are dropped, and re-importing the same page changes nothing.
+
+**What it feeds:** classes in the calendar and on the Sanctuary, exams and deadlines as assessments, optional tasks for
+assignments, attendance history, workload, revision-session suggestions, GPA from published grades, mentor answers about attendance.
+**Attendance projections** ("can miss N" or "attend the next N") only appear once you confirm the minimum in Permissions, because the
+rule and its exemptions come from the academic regulations, not from the portal. **Disconnect** keeps or erases VTOP-sourced records;
+your own entries are never touched.
+
+---
+
+# PFMS: Personal Finance Management System (the finance core)
 
 A free, local-first money tracker for a hostel student. It is built with Python, Django and PostgreSQL.
 

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head rise"><h1>Settings</h1></div>
+<div class="grid rise" style="--i:1">
+  <a class="card" href="{% url 'profile_settings' %}" style="text-decoration:none;color:inherit"><h3>Profile</h3><p class="small muted">Name, semester, intention, focus aim, motion</p></a>
+  <a class="card" href="{% url 'data' %}" style="text-decoration:none;color:inherit"><h3>Your data</h3><p class="small muted">Back up, restore, export, erase</p></a>
+</div>
+<h2>Money</h2>
+<form method="post" class="card glow" novalidate>{% csrf_token %}{% include "core/_fields.html" %}<p style="margin-top:1.1rem"><button class="primary block" type="submit">Save settings</button></p></form>
+<h2>The six ideas</h2>
+{% for p in principles %}<section class="card"><div class="row" style="align-items:baseline;flex-wrap:nowrap"><h3>{{ p.name }}</h3><span class="sa" lang="sa" style="flex:0 0 auto">{{ p.sa }}</span></div><p class="small">{{ p.idea }}</p><p class="small muted">{{ p.practice }}</p></section>{% endfor %}
+<p class="small muted">Inspired by the Gita's themes, offered as practical reasoning. No belief required, none of it a substitute for professional care.</p>
+{% endblock %}

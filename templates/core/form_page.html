@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
-<h1>{{ title }}</h1>
-{% if intro %}<p class="muted small">{{ intro }}</p>{% endif %}
-<form method="post" class="card" novalidate>
+<div class="page-head rise"><h1>{{ title }}</h1>{% if intro %}<p class="small">{{ intro }}</p>{% endif %}</div>
+<form method="post" class="card glow rise" novalidate style="--i:1">
   {% csrf_token %}
   {% include "core/_fields.html" %}
-  <p style="margin-top:1.1rem"><button class="primary block" type="submit">{{ submit }}</button></p>
+  <div class="row" style="margin-top:1.1rem">
+    {% if back %}<a class="btn" href="{{ back }}" style="flex:0 0 auto">Back</a>{% endif %}
+    <button class="primary" type="submit">{{ submit }}</button>
+  </div>
 </form>
 {% endblock %}

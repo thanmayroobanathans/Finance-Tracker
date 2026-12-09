@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Achieved{% endblock %}
+{% block content %}
+<section class="card celebrate glow rise">
+  {% motif 'mandala' 'mandala' %}
+  <p class="eyebrow">Ambition achieved</p>
+  <h1 style="font-size:2rem">{{ a.title }}</h1>
+  <p class="reflection-line" style="max-width:28rem;margin:0.6rem auto">{{ line }}</p>
+  <p class="small muted">Acknowledge it, thank who helped, and ask what this makes possible. The point was the person you became on the way.</p>
+  <div class="actions" style="justify-content:center"><a class="btn primary" href="{% url 'ambition_add' %}">Set the next ambition</a><a class="btn" href="{% url 'reflect' %}">Reflect on it</a></div>
+</section>
+{% endblock %}
