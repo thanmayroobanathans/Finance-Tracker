@@ -339,3 +339,26 @@ td.r, th.r { text-align: right; }
 }
 html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 @media print { .tabs, .sidebar, .top, .cosmos, .toasts { display: none !important; } .shell { padding: 0; } body { background: #fff; color: #000; } }
+
+/* ---------- provenance and VTOP ---------- */
+.src { display: inline-flex; align-items: center; font-size: 0.62rem; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.05rem 0.45rem; border-radius: var(--radius-pill); vertical-align: middle; font-weight: 600; }
+.src.vtop { color: #1a1303; background: var(--gold); }
+:root[data-theme="light"] .src.vtop { background: var(--gold-deep); color: var(--ivory); }
+.src.est { color: var(--accent-2); border: 1px dashed currentColor; }
+.src.you { color: var(--muted); border: 1px solid var(--line); }
+.health { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.5rem; vertical-align: middle; background: var(--muted); }
+.health.healthy { background: var(--good); box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 20%, transparent); }
+.health.attention { background: var(--warn); box-shadow: 0 0 0 4px var(--warn-soft); }
+.health.waiting { background: var(--gold); }
+.fresh-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.4rem; margin-top: 0.8rem; }
+.fresh { border: 1px solid var(--line); border-radius: 10px; padding: 0.35rem 0.55rem; font-size: 0.8rem; display: flex; flex-direction: column; border-left: 3px solid var(--line-strong); }
+.fresh small { color: var(--muted); font-size: 0.72rem; }
+.fresh.fresh { border-left-color: var(--good); } .fresh.ageing { border-left-color: var(--gold); } .fresh.stale { border-left-color: var(--warn); } .fresh.never { opacity: 0.6; }
+.att-row { padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
+.att-row:last-of-type { border-bottom: 0; }
+.att-bar { position: relative; overflow: visible; }
+.att-bar::after { content: ""; position: absolute; left: var(--thr); top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: 0.5; }
+.att-row.below .att-bar > span { background: var(--warn); }
+.att-row.watch .att-bar > span { background: var(--gold); }
+pre.code { background: color-mix(in srgb, var(--bg-deep) 70%, transparent); border: 1px solid var(--line); border-radius: 12px; padding: 0.7rem 0.9rem; overflow-x: auto; font-size: 0.82rem; color: var(--text); }
+code { font-size: 0.86em; color: var(--accent-ink); }

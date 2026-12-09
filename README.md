@@ -23,6 +23,32 @@ Dark and light themes, `prefers-reduced-motion` and a profile switch both stop a
 **Data:** `/settings/data/` exports everything as JSON, transactions as CSV, restores non-ledger data atomically, and erases it on request.
 `python manage.py seed_demo && python manage.py seed_sanctum` fills a demo user. Run `pytest` for the full suite.
 
+## VTOP: academic sync (`/vtop/`)
+
+**The limitation, stated plainly.** VIT publishes no API for students, and no OAuth or delegated-login flow that a third-party
+app could use. Sanctum therefore never sees your VTOP password, never relays its CAPTCHA and never holds a VTOP session on a server.
+You sign in on VTOP's own page, and you decide when data moves. There is no automatic background sync, because that would need a
+stored session or password on a server. Built in a sandbox that could not reach vtop.vit.ac.in, so it has **not yet been run
+against the live portal**. Recognition is by column headers rather than fixed HTML, and every capture is previewed before anything is saved.
+
+| Method | Where | How it works |
+|---|---|---|
+| Companion browser | Your laptop | `pip install -r requirements-companion.txt`, `python -m playwright install chromium`, `python manage.py vtop_connect --user <you>`. A visible Chromium window opens VTOP; you log in yourself (CAPTCHA included). As you visit Attendance, Time Table, Marks, Exam Schedule or Grades, it reads the tables already on screen (no extra requests to VTOP) and stages them. It logs you out of VTOP and discards the session when you close it, unless you pass `--remember` (a private profile folder; `--forget` deletes it). `--apply-safe` applies changes that have no conflicts. |
+| Capture bookmark | Any desktop browser | A bookmarklet from `/vtop/capture/` reads the tables on the VTOP page you are viewing and hands them to Sanctum through your own browser (`postMessage`, origin-checked, CSRF-protected). If the portal blocks the hand-off, it offers a Copy button instead. |
+| Paste or upload | Phone, anywhere | Copy a table from VTOP, or upload a saved page or CSV. |
+
+**Pipeline:** tables → header recognition (attendance, marks, exams, assignments, courses, timetable grid, grades, calendar,
+announcements) → validation (attended ≤ total, scored ≤ max, plausible dates) → only recognised columns are kept, and the raw input
+is discarded → a preview showing new, changed, unchanged and **conflicts** with your own entries (choose *Use VTOP* or *Keep mine*)
+→ apply. Records carry provenance (`vtop` or `you`), and calculations are marked `estimate`. Imports are rate-limited
+(40 per 10 minutes), duplicate rows are dropped, and re-importing the same page changes nothing.
+
+**What it feeds:** classes in the calendar and on the Sanctuary, exams and deadlines as assessments, optional tasks for
+assignments, attendance history, workload, revision-session suggestions, GPA from published grades, mentor answers about attendance.
+**Attendance projections** ("can miss N" or "attend the next N") only appear once you confirm the minimum in Permissions, because the
+rule and its exemptions come from the academic regulations, not from the portal. **Disconnect** keeps or erases VTOP-sourced records;
+your own entries are never touched.
+
 ---
 
 # PFMS: Personal Finance Management System (the finance core)

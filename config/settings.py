@@ -148,3 +148,7 @@ if ON_VERCEL and not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365
+
+# Origins of the official VTOP portal that the in-browser capture may send data from (comma-separated).
+VTOP_ORIGINS = [o.strip() for o in env("PFMS_VTOP_ORIGINS", "https://vtop.vit.ac.in").split(",") if o.strip()]
+VTOP_LOGIN_URL = env("PFMS_VTOP_URL", "https://vtop.vit.ac.in/vtop/")

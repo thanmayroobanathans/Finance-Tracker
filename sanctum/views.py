@@ -114,7 +114,23 @@ def sanctuary(request):
         "upcoming": ups, "practices": practices[:5], "entered": request.GET.get("entered") == "1",
         "reflected": sm.Reflection.objects.filter(user=user, day=on).exists(), "today": on,
         "practices_empty": wisdom.EMPTY["practices"], "practices_url": reverse("practices"),
+        **_vtop_glance(user, on),
     })
+
+
+def _vtop_glance(user, on):
+    from .vtop import sync as vsync
+    link = vsync.link_for(user)
+    if link is None:
+        return {"vtop_link": None}
+    rows, threshold, confirmed = vsync.attendance_rows(user)
+    return {"vtop_link": link, "vtop_health": vsync.health(user), "vtop_threshold": threshold,
+            "vtop_low": sorted([r for r in rows if r["state"] in ("below", "watch")], key=lambda r: r["computed"] or 0)[:3],
+            "vtop_att_n": len(rows), "vtop_classes": [e for e in plan_classes(user, on)]}
+
+
+def plan_classes(user, on):
+    return [e for e in engine.events_on(user, on) if e.kind == "class"]
 
 
 # --------------------------------------------------------------------------- Vidya: academics
@@ -167,7 +183,7 @@ def course_detail(request, pk):
     topics = list(c.topics.all())
     return render(request, "sanctum/course.html", {
         "course": c, "assessments": assessments, "st": st, "band": grades.band(st.projected_percent),
-        "topics": topics, "today": engine.today(),
+        "topics": topics, "today": engine.today(), "attendance": list(c.attendance.all()),
         "a_form": forms.AssessmentForm(prefix="a"), "t_form": forms.TopicForm(prefix="t"),
     })
 

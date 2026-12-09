@@ -20,6 +20,11 @@ def _in(field: str, choices) -> Q:
     return Q(**{f"{field}__in": [v for v, _ in choices.choices]})
 
 
+class Source(models.TextChoices):
+    USER = "user", "You"
+    VTOP = "vtop", "VTOP"
+
+
 class Owned(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="%(class)s_set")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -74,6 +79,9 @@ class Course(Owned):
     slot = models.CharField(max_length=20, blank=True, help_text="For example A1+TA1")
     target_percent = models.PositiveSmallIntegerField(default=80, help_text="Overall mark you are aiming for")
     is_archived = models.BooleanField(default=False)
+    venue = models.CharField(max_length=40, blank=True)
+    source = models.CharField(max_length=4, choices=Source.choices, default=Source.USER, editable=False)
+    synced_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         db_table = "sanctum_courses"
@@ -109,6 +117,10 @@ class Assessment(Owned):
     weight = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("10"))
     max_marks = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal("50"))
     scored = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    session = models.CharField(max_length=40, blank=True, help_text="Exam time or session, e.g. FN or 09:30")
+    venue = models.CharField(max_length=40, blank=True)
+    source = models.CharField(max_length=4, choices=Source.choices, default=Source.USER, editable=False)
+    synced_at = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         db_table = "sanctum_assessments"
@@ -232,6 +244,8 @@ class Task(Owned):
     project = models.CharField(max_length=60, blank=True)
     planned_for = models.DateField(null=True, blank=True, help_text="The day you chose to do it")
     postponed = models.PositiveSmallIntegerField(default=0)
+    source = models.CharField(max_length=4, choices=Source.choices, default=Source.USER, editable=False)
+    vtop_key = models.CharField(max_length=120, blank=True, editable=False)
 
     class Meta:
         db_table = "sanctum_tasks"
@@ -294,6 +308,8 @@ class CalendarEvent(Owned):
     ends_at = models.TimeField(null=True, blank=True)
     location = models.CharField(max_length=60, blank=True)
     course = models.ForeignKey(Course, null=True, blank=True, on_delete=models.SET_NULL, related_name="events")
+    source = models.CharField(max_length=4, choices=Source.choices, default=Source.USER, editable=False)
+    vtop_key = models.CharField(max_length=120, blank=True, editable=False)
 
     class Meta:
         db_table = "sanctum_events"
@@ -440,3 +456,112 @@ class MentorMessage(Owned):
     class Meta:
         db_table = "sanctum_mentor_messages"
         ordering = ["id"]
+
+
+# --------------------------------------------------------------------------- VTOP (user-controlled import)
+VTOP_CATEGORIES = [
+    ("courses", "Course registrations"),
+    ("timetable", "Timetable"),
+    ("attendance", "Attendance"),
+    ("marks", "Internal marks"),
+    ("exams", "Exam schedule"),
+    ("assignments", "Assignment deadlines"),
+    ("calendar", "Academic calendar"),
+    ("grades", "Results and grades"),
+    ("announcements", "Announcements"),
+]
+
+
+def _all_categories():
+    return [c for c, _ in VTOP_CATEGORIES]
+
+
+class VtopLink(models.Model):
+    """The student's consent and preferences for VTOP data. No credentials are ever stored."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="vtop")
+    mode = models.CharField(max_length=10, default="import", editable=False)
+    scopes = models.JSONField(default=_all_categories, help_text="Categories you allow Sanctum to keep")
+    attendance_threshold = models.PositiveSmallIntegerField(default=75)
+    threshold_confirmed = models.BooleanField(default=False, help_text="You checked this against your academic regulations")
+    tasks_from_assignments = models.BooleanField(default=True)
+    connected_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "sanctum_vtop_link"
+        constraints = [models.CheckConstraint(condition=Q(attendance_threshold__gte=1, attendance_threshold__lte=100), name="vtop_threshold_1_100")]
+
+
+class VtopImport(Owned):
+    """One import attempt. Parsed rows are kept only until you apply or discard them; raw input is never stored."""
+
+    category = models.CharField(max_length=16)
+    status = models.CharField(max_length=10, default="preview")  # preview | applied | discarded | failed
+    origin = models.CharField(max_length=10, default="paste")    # paste | file
+    rows = models.JSONField(default=list, blank=True)
+    course_hint = models.ForeignKey(Course, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    message = models.CharField(max_length=300, blank=True)
+    counts = models.JSONField(default=dict, blank=True)
+    skipped = models.PositiveIntegerField(default=0)
+    applied_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "sanctum_vtop_imports"
+        ordering = ["-created_at"]
+
+
+class Attendance(Owned):
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="attendance")
+    component = models.CharField(max_length=12, blank=True, help_text="TH, ETH, ELA, LO ...")
+    attended = models.PositiveIntegerField()
+    total = models.PositiveIntegerField()
+    official_percent = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    synced_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "sanctum_attendance"
+        ordering = ["course__name", "component"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "course", "component"], name="one_attendance_per_component"),
+            models.CheckConstraint(condition=Q(attended__lte=models.F("total")), name="attendance_attended_le_total"),
+        ]
+
+
+class GradeRecord(Owned):
+    code = models.CharField(max_length=16)
+    title = models.CharField(max_length=120, blank=True)
+    credits = models.DecimalField(max_digits=4, decimal_places=1, default=0)
+    grade = models.CharField(max_length=3)
+    term = models.CharField(max_length=40, blank=True)
+    synced_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "sanctum_grades"
+        ordering = ["term", "code"]
+        constraints = [models.UniqueConstraint(fields=["user", "code", "term"], name="one_grade_per_course_term")]
+
+
+class Announcement(Owned):
+    title = models.CharField(max_length=200)
+    posted_on = models.DateField(null=True, blank=True)
+    body = models.TextField(blank=True)
+    synced_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        db_table = "sanctum_announcements"
+        ordering = ["-posted_on", "-id"]
+        constraints = [models.UniqueConstraint(fields=["user", "title", "posted_on"], name="one_announcement")]
+
+
+class AttendanceSnapshot(Owned):
+    """Appended whenever imported attendance changes, so trends can be drawn."""
+
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="attendance_history")
+    component = models.CharField(max_length=12, blank=True)
+    attended = models.PositiveIntegerField()
+    total = models.PositiveIntegerField()
+    taken_on = models.DateField()
+
+    class Meta:
+        db_table = "sanctum_attendance_history"
+        ordering = ["-taken_on", "-id"]

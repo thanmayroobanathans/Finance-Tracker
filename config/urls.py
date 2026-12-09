@@ -4,6 +4,7 @@ from django.urls import path
 
 from core import views
 from sanctum import views as sv
+from sanctum.vtop import views as vv
 
 admin.site.site_header = "Sanctum admin"
 admin.site.site_title = "Sanctum"
@@ -60,6 +61,15 @@ urlpatterns = [
     path("settings/data/transactions.csv", sv.export_csv, name="export_csv"),
     path("settings/data/restore/", sv.restore, name="restore"),
     path("settings/data/erase/", sv.wipe, name="wipe"),
+    path("vtop/", vv.dashboard, name="vtop"),
+    path("vtop/connect/", vv.connect, name="vtop_connect"),
+    path("vtop/capture/", vv.capture, name="vtop_capture"),
+    path("vtop/receive/", vv.receive, name="vtop_receive"),
+    path("vtop/imports/", vv.imports, name="vtop_imports"),
+    path("vtop/imports/<int:pk>/", vv.import_detail, name="vtop_import"),
+    path("vtop/settings/", vv.vtop_settings, name="vtop_settings"),
+    path("vtop/disconnect/", vv.disconnect, name="vtop_disconnect"),
+    path("vtop/plan/<int:pk>/", vv.add_plan, name="vtop_plan"),
     path("sw.js", sv.service_worker, name="sw"),
     path("manifest.webmanifest", sv.manifest, name="manifest"),
     path("offline/", sv.offline, name="offline"),

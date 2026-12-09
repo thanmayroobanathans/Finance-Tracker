@@ -258,6 +258,17 @@ def insights(user, on=None) -> list[Insight]:
                                "An emergency reserve lets you stay calm when surprises arrive. Fund it first, invest after.",
                                "Plan the future", reverse("wealth"), f"{money.months_covered:.1f} months covered"))
 
+    from .vtop import sync as vsync
+    if vsync.link_for(user):
+        rows, threshold, confirmed = vsync.attendance_rows(user)
+        below = [r for r in rows if r["state"] == "below"]
+        if below:
+            r = below[0]
+            extra = f" Attending the next {r['must_attend']} keeps the rule." if r["must_attend"] else " Confirm the rule in VTOP permissions to see how many classes it takes."
+            out.append(Insight("alert", "viveka", f"{r['a'].course.name} attendance is under {threshold:.0f}%",
+                               f"{r['a'].attended} of {r['a'].total} classes, from VTOP.{extra} Decide now which classes are non-negotiable.",
+                               "See attendance", reverse("vtop"), f"VTOP capture of {r['a'].synced_at:%d %b}"))
+
     last = sm.Reflection.objects.filter(user=user).order_by("-day").first()
     if last is None or (on - last.day).days >= 3:
         out.append(Insight("steady", "samatvam", "A quiet review would help",
@@ -342,12 +353,30 @@ def _calm_text(user, on):
             "You do not need to solve the semester tonight, only to choose the next action.")
 
 
+def _attendance_text(user, on):
+    from .vtop import sync as vsync
+    rows, threshold, confirmed = vsync.attendance_rows(user)
+    if not rows:
+        return "I have no attendance from VTOP yet. Sync the attendance page under VTOP and I can tell you exactly where you stand."
+    lines = []
+    for r in sorted(rows, key=lambda r: r["computed"] or 0)[:4]:
+        s = f"• {r['a'].course.name} {r['a'].component}: {r['a'].attended}/{r['a'].total}"
+        if confirmed:
+            s += f", attend the next {r['must_attend']}" if r["state"] == "below" else f", room to miss {r['can_miss']}"
+        lines.append(s)
+    head = "From your last VTOP capture (lowest first):"
+    tail = ("\n\nRoom to miss is not a target. Attendance is cheap preparation; spend absences only on what truly matters."
+            if confirmed else "\n\nConfirm the attendance rule in VTOP permissions and I will add how many classes you can miss or must attend.")
+    return head + "\n" + "\n".join(lines) + tail
+
+
 def _wisdom_text(user, on):
     p = wisdom.PRINCIPLES[on.toordinal() % len(wisdom.PRINCIPLES)]
     return f"{p['sa']} · {p['name']}\n{p['idea']}\n\nIn practice: {p['practice']}"
 
 
 INTENTS = [
+    (("attendance", "bunk", "skip class", "miss class", "debar", "75%"), _attendance_text),
     (("plan", "today", "what should i", "prioriti", "organi"), _plan_text),
     (("fail", "failed", "bad mark", "low mark", "poor result", "did badly", "disappoint", "arrear", "backlog"), _failure_text),
     (("spend", "buy", "bought", "purchase", "impulse", "swiggy", "zomato", "order", "money", "afford"), _spend_text),

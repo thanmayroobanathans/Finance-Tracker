@@ -3,7 +3,7 @@
 {% block title %}{{ course.name }}{% endblock %}
 {% block content %}
 <div class="page-head rise"><p class="small"><a href="{% url 'vidya' %}">← Courses</a></p><h1>{{ course.name }}</h1>
-  <p class="small">{{ course.code }} · {{ course.credits }} credits · {{ course.get_kind_display }}{% if course.slot %} · slot {{ course.slot }}{% endif %}{% if course.faculty %} · {{ course.faculty }}{% endif %}</p></div>
+  <p class="small">{% if course.source == 'vtop' %}<span class="src vtop">VTOP</span> {% endif %}{{ course.code }} · {{ course.credits }} credits · {{ course.get_kind_display }}{% if course.slot %} · slot {{ course.slot }}{% endif %}{% if course.faculty %} · {{ course.faculty }}{% endif %}</p></div>
 
 <section class="card hero glow rise" style="--i:1">
   <div class="label">Target {{ course.target_percent }}%</div>
@@ -18,13 +18,18 @@
   {% if st.weights_declared < 100 %}<p class="small muted">Weights listed add to {{ st.weights_declared|floatformat:"-1" }}%. The rest is counted as still to come.</p>{% endif %}
 </section>
 
+{% if attendance %}
+<h2>Attendance</h2>
+<section class="card">{% for r in attendance %}<div class="row" style="flex-wrap:nowrap;align-items:baseline"><span style="flex:1">{{ r.component|default:"Classes" }} · {{ r.attended }} of {{ r.total }}</span><strong style="flex:0 0 auto">{% if r.official_percent is not None %}{{ r.official_percent|floatformat:"-1" }}%{% endif %}</strong> <span class="src vtop" style="flex:0 0 auto">VTOP</span></div>{% endfor %}
+  <p class="small muted">Captured {{ attendance.0.synced_at|ago }}. <a href="{% url 'vtop' %}">Projections</a></p></section>
+{% endif %}
 <h2>Assessments</h2>
 <section class="card">
   {% if assessments %}
   <ul class="list">
     {% for a in assessments %}
     <li style="flex-wrap:wrap">
-      <div class="what"><strong>{{ a.title }}</strong><div class="meta">{{ a.get_kind_display }} · {{ a.weight|floatformat:"-1" }}%{% if a.due_on %} · {{ a.due_on|date:"j M" }}{% endif %}</div></div>
+      <div class="what"><strong>{{ a.title }}</strong> <span class="src {% if a.source == 'vtop' %}vtop{% else %}you{% endif %}">{% if a.source == 'vtop' %}VTOP{% else %}you{% endif %}</span><div class="meta">{{ a.get_kind_display }} · {{ a.weight|floatformat:"-1" }}%{% if a.due_on %} · {{ a.due_on|date:"j M" }}{% endif %}</div></div>
       <form method="post" action="{% url 'assessment_score' a.pk %}" class="inline-form" style="width:auto">{% csrf_token %}
         <input name="scored" inputmode="decimal" value="{% if a.scored is not None %}{{ a.scored|floatformat:"-2" }}{% endif %}" placeholder="— / {{ a.max_marks|floatformat:"-1" }}" style="width:5.5rem;min-height:38px" aria-label="Marks for {{ a.title }}">
         <button class="small" type="submit">Save</button></form>

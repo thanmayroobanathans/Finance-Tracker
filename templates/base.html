@@ -11,6 +11,7 @@
     <a class="nav" href="{% url 'tasks' %}" {% if section == 'karma' %}aria-current="page"{% endif %}>{% icon 'karma' %}Karma<span class="sa">कर्म</span></a>
     <a class="nav" href="{% url 'calendar' %}" {% if section == 'calendar' %}aria-current="page"{% endif %}>{% icon 'calendar' %}Calendar</a>
     <a class="nav" href="{% url 'vidya' %}" {% if section == 'vidya' %}aria-current="page"{% endif %}>{% icon 'vidya' %}Vidya<span class="sa">विद्या</span></a>
+    <a class="nav" href="{% url 'vtop' %}" {% if section == 'vtop' %}aria-current="page"{% endif %}>{% icon 'insight' %}VTOP<span class="sa">पोर्टल</span></a>
     <a class="nav" href="{% url 'home' %}" {% if section == 'artha' %}aria-current="page"{% endif %}>{% icon 'artha' %}Artha<span class="sa">अर्थ</span></a>
     <div class="navgroup">Govern</div>
     <a class="nav" href="{% url 'practices' %}" {% if section == 'abhyasa' %}aria-current="page"{% endif %}>{% icon 'abhyasa' %}Abhyasa<span class="sa">अभ्यास</span></a>
@@ -65,6 +66,15 @@
       <nav class="seg" aria-label="Vidya">
         <a href="{% url 'vidya' %}" {% if url_name == 'vidya' or url_name == 'course_detail' %}aria-current="true"{% endif %}>Courses</a>
         <a href="{% url 'revise' %}" {% if url_name == 'revise' %}aria-current="true"{% endif %}>Revise</a>
+        <a href="{% url 'vtop' %}">VTOP</a>
+      </nav>
+      {% elif section == 'vtop' %}
+      <nav class="seg" aria-label="VTOP">
+        <a href="{% url 'vtop' %}" {% if url_name == 'vtop' %}aria-current="true"{% endif %}>Overview</a>
+        <a href="{% url 'vtop_capture' %}" {% if url_name == 'vtop_capture' %}aria-current="true"{% endif %}>Sync</a>
+        <a href="{% url 'vtop_imports' %}" {% if url_name == 'vtop_imports' or url_name == 'vtop_import' %}aria-current="true"{% endif %}>History</a>
+        <a href="{% url 'vtop_settings' %}" {% if url_name == 'vtop_settings' %}aria-current="true"{% endif %}>Permissions</a>
+        <a href="{% url 'vidya' %}">Vidya</a>
       </nav>
       {% elif section == 'abhyasa' %}
       <nav class="seg" aria-label="Abhyasa">
@@ -81,7 +91,7 @@
     <a href="{% url 'sanctuary' %}" {% if section == 'sanctuary' %}aria-current="page"{% endif %}>{% icon 'sanctuary' 22 %}Sanctuary</a>
     <a href="{% url 'tasks' %}" {% if section == 'karma' %}aria-current="page"{% endif %}>{% icon 'karma' 22 %}Karma</a>
     <button class="tab plus" type="button" data-open-sheet="quick" aria-label="Add something">{% icon 'plus' 26 %}</button>
-    <a href="{% url 'vidya' %}" {% if section == 'vidya' %}aria-current="page"{% endif %}>{% icon 'vidya' 22 %}Vidya</a>
+    <a href="{% url 'vidya' %}" {% if section == 'vidya' or section == 'vtop' %}aria-current="page"{% endif %}>{% icon 'vidya' 22 %}Vidya</a>
     <button class="tab" type="button" data-open-sheet="more" {% if section == 'artha' or section == 'abhyasa' or section == 'sankalpa' or section == 'smriti' or section == 'mentor' %}aria-current="page" style="color:var(--accent-ink)"{% endif %}>{% icon 'more' 22 %}More</button>
   </nav>
 
@@ -105,6 +115,7 @@
         <a href="{% url 'ambitions' %}">{% icon 'sankalpa' 24 %}Sankalpa<span class="sa">संकल्प</span></a>
         <a href="{% url 'reflect' %}">{% icon 'smriti' 24 %}Smriti<span class="sa">स्मृति</span></a>
         <a href="{% url 'mentor' %}">{% icon 'mentor' 24 %}Mentor<span class="sa">मार्गदर्शक</span></a>
+        <a href="{% url 'vtop' %}">{% icon 'insight' 24 %}VTOP</a>
         <a href="{% url 'calendar' %}">{% icon 'calendar' 24 %}Calendar</a>
         <a href="{% url 'insight' %}">{% icon 'insight' 24 %}Insight</a>
         <a href="{% url 'notifications' %}">{% icon 'bell' 24 %}Notices</a>

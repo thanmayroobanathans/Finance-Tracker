@@ -100,3 +100,15 @@ MOTIFS = {
 <g fill="currentColor"><path d="M0 120V92h40V78h14V64a8 8 0 0 1 16 0v14h14v14h30V70c0-12 12-22 24-34 12 12 24 22 24 34v22h30V84h20V70h12c0-10 6-14 12-22 6 8 12 12 12 22h12v14h18V58l8-12v-8h4v8l8 12v26h20V92h26V76c0-10 10-18 18-28 8 10 18 18 18 28v16h24V84h18V70h16V60c0-9 8-14 14-22 6 8 14 13 14 22v10h16v14h22V92h28V74c0-14 12-24 24-38 12 14 24 24 24 38v18h30V80h20V66h14V54a9 9 0 0 1 18 0v12h14v14h22v12h40v14h26V84h16V70h18V56c0-8 8-14 14-22 6 8 14 14 14 22v14h18v14h20v22H0Z"/></g></svg>""",
     "knot": """<svg class="motif knot {cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M12 2C9 7 9 11 12 14c3-3 3-7 0-12ZM12 22c3-5 3-9 0-12-3 3-3 7 0 12ZM2 12c5-3 9-3 12 0-3 3-7 3-12 0ZM22 12c-5 3-9 3-12 0 3-3 7-3 12 0Z"/></svg>""",
 }
+
+
+@register.filter
+def ago(value):
+    """'just now' under a minute, otherwise '3 hours ago' (one unit, like Django's timesince)."""
+    from django.utils import timezone
+    from django.utils.timesince import timesince
+    if not value:
+        return ""
+    if (timezone.now() - value).total_seconds() < 60:
+        return "just now"
+    return f"{timesince(value, depth=1)} ago"

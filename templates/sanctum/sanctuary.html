@@ -30,6 +30,17 @@
   </section>
 </div>
 
+{% if vtop_link %}
+<section class="card rise" style="--i:2">
+  <div class="row" style="align-items:baseline;flex-wrap:nowrap"><h3 style="flex:1">Classes and attendance</h3><a class="small" href="{% url 'vtop' %}" style="flex:0 0 auto"><span class="health {{ vtop_health.state }}"></span>{{ vtop_health.label }}</a></div>
+  {% if vtop_classes %}<p class="small">Today: {% for e in vtop_classes %}{% if e.starts_at %}{{ e.starts_at|time:"H:i" }} {% endif %}{{ e.title }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% else %}<p class="small muted">No classes on the timetable today.</p>{% endif %}
+  {% if vtop_low %}{% for r in vtop_low %}<p class="small {% if r.state == 'below' %}warn{% endif %}">{{ r.a.course.name }} {{ r.a.component }}: {% if r.a.official_percent is not None %}{{ r.a.official_percent|floatformat:"-1" }}%{% else %}{{ r.computed|floatformat:0 }}%{% endif %} <span class="src vtop">VTOP</span>{% if r.must_attend %} · attend the next {{ r.must_attend }} <span class="src est">estimate</span>{% endif %}</p>{% endfor %}
+  {% elif vtop_att_n %}<p class="small good">All {{ vtop_att_n }} components are above {{ vtop_threshold|floatformat:0 }}%.</p>{% endif %}
+</section>
+{% else %}
+<section class="card rise" style="--i:2"><h3>Bring VTOP in</h3><p class="small muted">Timetable, attendance, marks and exams in one place, without giving anyone your password.</p><div class="actions"><a class="btn small" href="{% url 'vtop_connect' %}">Connect VTOP</a></div></section>
+{% endif %}
+
 <h2>The day's three</h2>
 <section class="card rise" style="--i:2">
   {% if plan.essentials %}

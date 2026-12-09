@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Connect VTOP{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">विद्या</span><h1>Connect VTOP</h1>
+  <p>Bring your registrations, timetable, attendance, marks, exams and grades into one calm view, without handing your VTOP password to anyone.</p></div>
+<section class="card hero glow rise" style="--i:1">
+  <p class="eyebrow">How this works, honestly</p>
+  <p class="small" style="color:var(--text)">VIT does not publish a student API for VTOP, so there is no "Sign in with VTOP" button that could be trusted. Instead:</p>
+  <ol class="small" style="color:var(--text);padding-left:1.2rem">
+    <li>You open the <strong>real VTOP page</strong> (<a href="{{ vtop_url }}" target="_blank" rel="noopener">{{ vtop_url }}</a>) and log in as you always do: CAPTCHA and all. Sanctum never sees what you type.</li>
+    <li>A capture method you control reads the tables already on your screen: the <strong>companion</strong> browser on your laptop, a <strong>bookmark</strong> you click on the VTOP page, or <strong>paste/upload</strong>.</li>
+    <li>You review every change, resolve conflicts with anything you entered yourself, and apply.</li>
+  </ol>
+  <p class="small muted">No CAPTCHA solving, no stored passwords, no background polling of VTOP. Automatic sync is not offered because it would need one of those.</p>
+</section>
+<h2>What Sanctum may keep</h2>
+<form method="post" class="card" >
+  {% csrf_token %}
+  {% for key, label in categories %}
+  <div class="check"><label><input type="checkbox" name="scopes" value="{{ key }}" {% if not link or key in link.scopes %}checked{% endif %}> {{ label }}</label></div>
+  {% endfor %}
+  <p class="help">Anything you leave unticked is dropped the moment it is read. You can change this later.</p>
+  <p style="margin-top:1rem"><button class="primary block" type="submit">{% if link %}Save permissions{% else %}Connect in capture mode{% endif %}</button></p>
+</form>
+{% endblock %}

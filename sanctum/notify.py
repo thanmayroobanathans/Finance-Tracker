@@ -7,6 +7,7 @@ from __future__ import annotations
 import datetime as dt
 
 from django.urls import reverse
+from django.utils import timezone
 
 from . import engine, models as sm
 
@@ -39,6 +40,22 @@ def refresh(user, on: dt.date | None = None) -> int:
         if s.missed_twice:
             made += _make(user, f"twice-{s.practice.id}-{on}", "practice", f"“{s.practice.name}” needs a small restart",
                           s.practice.smallest_version or "Do the two-minute version today.", reverse("practices"))
+    from .vtop import sync as vsync
+    if vsync.link_for(user):
+        rows, threshold, _ = vsync.attendance_rows(user)
+        for r in rows:
+            if r["state"] == "below":
+                made += _make(user, f"att-below-{r['a'].id}-{r['a'].attended}-{r['a'].total}", "attendance",
+                              f"{r['a'].course.name}: attendance under {threshold:.0f}%",
+                              "Look at the next classes you can attend; the projection is on the VTOP page.", reverse("vtop"))
+        last = sm.VtopImport.objects.filter(user=user, status="applied", category="attendance").order_by("-applied_at").first()
+        if last and (timezone.now() - last.applied_at).days >= 7:
+            made += _make(user, f"stale-att-{on.isocalendar()[:2]}", "vtop", "Attendance data is a week old",
+                          "Sync again from VTOP when convenient, so projections stay true.", reverse("vtop_capture"))
+        pending = sm.VtopImport.objects.filter(user=user, status="preview").count()
+        if pending:
+            made += _make(user, f"pending-{on}", "vtop", f"{pending} VTOP capture{'s' if pending != 1 else ''} to review",
+                          "Nothing changes until you apply.", reverse("vtop_imports"))
     return made
 
 

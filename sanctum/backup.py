@@ -24,7 +24,9 @@ SANCTUM_MODELS = [
     ("assessments", sm.Assessment, "user"), ("topics", sm.Topic, "user"), ("milestones", sm.Milestone, "user"),
     ("tasks", sm.Task, "user"), ("focus_sessions", sm.FocusSession, "user"), ("events", sm.CalendarEvent, "user"),
     ("practices", sm.Practice, "user"), ("urges", sm.Urge, "user"), ("reflections", sm.Reflection, "user"),
-    ("mentor_messages", sm.MentorMessage, "user"),
+    ("mentor_messages", sm.MentorMessage, "user"), ("attendance", sm.Attendance, "user"),
+    ("attendance_history", sm.AttendanceSnapshot, "user"), ("grades", sm.GradeRecord, "user"),
+    ("announcements", sm.Announcement, "user"),
 ]
 
 
@@ -76,6 +78,7 @@ def wipe_sanctum(user):
         for _, model, _ in SANCTUM_MODELS[1:]:
             model.objects.filter(user=user).delete()
         sm.Notification.objects.filter(user=user).delete()
+        sm.VtopImport.objects.filter(user=user).delete()
         sm.Profile.objects.filter(user=user).update(onboarded=False)
 
 
@@ -145,6 +148,10 @@ def restore_sanctum(user, payload: dict) -> int:
             make("urges", sm.Urge)
             make("reflections", sm.Reflection)
             make("mentor_messages", sm.MentorMessage)
+            make("attendance", sm.Attendance, ref=[("course_id", "courses")])
+            make("attendance_history", sm.AttendanceSnapshot, ref=[("course_id", "courses")])
+            make("grades", sm.GradeRecord)
+            make("announcements", sm.Announcement)
             for row in s.get("practice_logs", []):
                 pid = idmap["practices"].get(row["practice_id"])
                 if pid:

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Receiving from VTOP{% endblock %}
+{% block content %}
+<section class="card celebrate glow rise" id="rx">
+  {% motif 'mandala' 'mandala' %}
+  <p class="eyebrow">VTOP capture</p>
+  <h1 id="rx-title" style="font-size:1.7rem">Waiting for your VTOP tab…</h1>
+  <p class="small muted" id="rx-body">Keep this window open. Click "Send to Sanctum" in the VTOP tab.</p>
+  <div class="actions" style="justify-content:center" id="rx-actions"><a class="btn" href="{% url 'vtop_capture' %}">Other ways to sync</a></div>
+</section>
+<form id="rx-csrf" hidden>{% csrf_token %}</form>
+{{ origins|json_script:"rx-origins" }}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var allowed = JSON.parse(document.getElementById('rx-origins').textContent);
+  var title = document.getElementById('rx-title'), body = document.getElementById('rx-body'), actions = document.getElementById('rx-actions');
+  var handled = false;
+  if (window.opener) { try { window.opener.postMessage({ type: 'sanctum-ready' }, '*'); } catch (e) {} }
+  window.addEventListener('message', function (e) {
+    if (handled || allowed.indexOf(e.origin) === -1 || e.source !== window.opener || !e.data || e.data.type !== 'sanctum-vtop') return;
+    handled = true;
+    title.textContent = 'Reading what you sent…';
+    var tok = document.querySelector('#rx-csrf input[name=csrfmiddlewaretoken]').value;
+    fetch(location.pathname, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': tok }, body: JSON.stringify(e.data.payload) })
+      .then(function (r) { return r.json().then(function (j) { return [r.ok, j]; }); })
+      .then(function (res) {
+        var ok = res[0], j = res[1];
+        if (!ok || !j.ok) { title.textContent = 'Nothing was imported'; body.textContent = j.error || 'The capture could not be read.'; return; }
+        title.textContent = 'Ready for your review';
+        body.textContent = j.imports.map(function (i) { return i.category + (i.status === 'preview' ? ': ' + (i.counts.create || 0) + ' new, ' + (i.counts.update || 0) + ' changed, ' + (i.counts.conflict || 0) + ' to decide' : ': ' + i.message); }).join(' · ');
+        actions.innerHTML = '<a class="btn primary" href="' + j.next + '">Review and apply</a>';
+      })
+      .catch(function () { title.textContent = 'Could not reach Sanctum'; body.textContent = 'Nothing was saved. Check your connection and try again.'; });
+  });
+  setTimeout(function () { if (!handled && !window.opener) { title.textContent = 'Open this from the capture bookmark'; body.textContent = 'This page receives tables from the Sanctum capture bookmark on a VTOP page.'; } }, 1500);
+})();
+</script>
+{% endblock %}

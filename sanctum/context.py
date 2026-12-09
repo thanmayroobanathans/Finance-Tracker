@@ -3,6 +3,7 @@ SECTIONS = {
     "artha": {"home", "wealth", "budget", "learn", "quick_add", "undo_last", "money_in", "transfer", "transactions",
               "transaction_edit", "transaction_void", "accounts", "friends", "settle", "habits", "habit_stop"},
     "vidya": {"vidya", "revise", "course_add", "course_detail", "course_edit"},
+    "vtop": {"vtop", "vtop_connect", "vtop_capture", "vtop_receive", "vtop_imports", "vtop_import", "vtop_settings"},
     "karma": {"tasks", "week", "focus", "focus_done"},
     "calendar": {"calendar"},
     "abhyasa": {"practices", "urges"},

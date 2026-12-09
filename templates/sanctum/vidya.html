@@ -22,7 +22,7 @@
 {% else %}
 {% include "_empty.html" with empty=empty cta_url=course_add_url cta_label="Add a course" %}
 {% endif %}
-<div class="actions"><a class="btn primary" href="{% url 'course_add' %}">{% icon 'plus' 18 %} Add a course</a><a class="btn" href="{% url 'revise' %}">Revise now{% if due_topics %} ({{ due_topics }}){% endif %}</a></div>
+<div class="actions"><a class="btn primary" href="{% url 'course_add' %}">{% icon 'plus' 18 %} Add a course</a><a class="btn" href="{% url 'vtop' %}">VTOP sync</a><a class="btn" href="{% url 'revise' %}">Revise now{% if due_topics %} ({{ due_topics }}){% endif %}</a></div>
 {% if upcoming %}
 <h2>Coming up</h2>
 <section class="card"><ul class="list">{% for a in upcoming %}<li><div class="what"><a href="{% url 'course_detail' a.course_id %}">{{ a.course.name }} · {{ a.title }}</a><div class="meta">{{ a.get_kind_display }} · {{ a.weight|floatformat:"-1" }}% of the course</div></div><span class="pill">{{ a.due_on|date:"D j M" }}</span></li>{% endfor %}</ul></section>
