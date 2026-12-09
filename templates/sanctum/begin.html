@@ -1,0 +1,15 @@
+{% extends "base_bare.html" %}
+{% load sanctum %}
+{% block title %}Begin{% endblock %}
+{% block content %}
+<div class="brand" style="display:flex">{% motif 'knot' 'mark' %}Sanctum</div>
+<p class="eyebrow" style="text-align:center">Before you enter</p>
+<h1>Tell me a little</h1>
+<p class="lead small">Only what the sanctuary needs to speak to you well. You can change any of it later.</p>
+<form method="post" class="card glow" novalidate>
+  {% csrf_token %}
+  {% include "core/_fields.html" %}
+  <p style="margin-top:1.1rem"><button class="primary block huge" type="submit">Enter the sanctuary</button></p>
+</form>
+<p class="reflection-line" style="text-align:center;font-size:0.95rem">{{ line }}</p>
+{% endblock %}

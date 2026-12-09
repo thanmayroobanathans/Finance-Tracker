@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Calendar{% endblock %}
+{% block content %}
+<div class="page-head rise"><h1>{{ first|date:"F Y" }}</h1></div>
+<div class="actions" style="margin:0 0 0.8rem"><a class="btn small" href="?m={{ prev }}">← {{ prev }}</a><a class="btn small" href="{% url 'calendar' %}">Today</a><a class="btn small" href="?m={{ next }}">{{ next }} →</a></div>
+<section class="card rise">
+  <div class="cal">
+    {% for d in weekdays %}<div class="dow">{{ d }}</div>{% endfor %}
+    {% for c in cells %}
+    <a class="cell {% if not c.in_month %}out{% endif %} {% if c.today %}today{% endif %} {% if c.selected %}sel{% endif %}" href="?m={{ first.year }}-{{ first.month }}&d={{ c.date|date:'Y-m-d' }}" aria-label="{{ c.date|date:'j F' }}, {{ c.marks|length }} item{{ c.marks|length|pluralize }}">
+      <span>{{ c.date.day }}</span>
+      <span class="mk">{% for kind, label in c.marks|slice:":6" %}<i class="{{ kind }}"></i>{% endfor %}</span>
+    </a>
+    {% endfor %}
+  </div>
+  <div class="legend"><span><i style="background:var(--peacock)"></i>Class</span><span><i style="background:var(--warn)"></i>Exam / due</span><span><i style="background:var(--gold)"></i>Event</span><span><i style="background:var(--indigo-3)"></i>Task</span></div>
+</section>
+<h2>{{ sel|date:"l, j F" }}</h2>
+<section class="card">
+  {% if sel_marks %}<ul class="list">{% for kind, label in sel_marks %}<li><div class="what">{{ label }}</div><span class="pill">{{ kind }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="muted small">{{ empty.0 }}. {{ empty.1 }}</p>{% endif %}
+</section>
+<h2>Add to the calendar</h2>
+<form method="post" action="{% url 'event_add' %}" class="card glow" novalidate>
+  {% csrf_token %}<input type="hidden" name="next" value="{% url 'calendar' %}">
+  {% include "core/_fields.html" %}
+  <p style="margin-top:1rem"><button class="primary block" type="submit">Add</button></p>
+  <p class="help">For a timetable slot choose a weekday under "Repeats"; it will appear every week.</p>
+</form>
+{% if events %}
+<h2>Weekly timetable</h2>
+<section class="card"><ul class="list">{% for e in events %}<li><div class="what"><strong>{{ e.title }}</strong><div class="meta">Every {{ e.weekday|dow }}{% if e.starts_at %} · {{ e.starts_at|time:"H:i" }}{% endif %}{% if e.location %} · {{ e.location }}{% endif %}</div></div>
+  <form method="post" action="{% url 'event_delete' e.pk %}" class="inline">{% csrf_token %}<button class="link small" type="submit" aria-label="Delete {{ e.title }}">✕</button></form></li>{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

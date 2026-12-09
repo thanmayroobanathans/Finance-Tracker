@@ -1,0 +1,119 @@
+/* Sanctum design tokens. Every colour, size, radius, shadow and duration comes from here.
+   Dark is "midnight on the field of Kurukshetra"; light is "ivory at first light".
+   Legacy names (--bg, --card, --text, --accent...) are kept so every older screen inherits the system. */
+:root {
+  /* palette: raw */
+  --midnight: #0b1030;
+  --midnight-deep: #070a1f;
+  --indigo-1: #141a4a;
+  --indigo-2: #232a6b;
+  --indigo-3: #3a428f;
+  --gold: #d4af6a;
+  --gold-bright: #f0d596;
+  --gold-deep: #9a7421;
+  --ivory: #f4ecd8;
+  --ivory-warm: #fbf6ea;
+  --peacock: #27b39d;
+  --peacock-deep: #0f7a6a;
+
+  /* type */
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif;
+  --font-sa: "Noto Serif Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Devanagari Sangam MN", "Mukta", serif;
+  --step--1: 0.8125rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: 2.1rem;
+  --step-4: clamp(2.4rem, 7vw, 3.6rem);
+
+  /* shape and space */
+  --radius: 18px;
+  --radius-sm: 12px;
+  --radius-pill: 999px;
+  --tap: 48px;
+  --gap: 0.85rem;
+  --sidebar: 252px;
+
+  /* motion */
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --t-fast: 160ms;
+  --t-med: 380ms;
+  --t-slow: 900ms;
+}
+
+/* DARK (default for "dark", and for "system" when the phone prefers dark) */
+:root,
+:root[data-theme="dark"] {
+  --bg: var(--midnight);
+  --bg-deep: var(--midnight-deep);
+  --surface: rgb(22 29 78 / 0.55);
+  --card: rgb(20 26 74 / 0.62);
+  --card-solid: #141a4a;
+  --text: var(--ivory);
+  --muted: #aab0d6;
+  --line: rgb(212 175 106 / 0.2);
+  --line-strong: rgb(212 175 106 / 0.42);
+  --accent: var(--gold);
+  --accent-2: var(--peacock);
+  --accent-text: #1a1303;
+  --accent-ink: var(--gold-bright);
+  --soft: rgb(212 175 106 / 0.1);
+  --good: #7fe0c8;
+  --warn: #f2a98a;
+  --warn-soft: rgb(242 169 138 / 0.12);
+  --halo: rgb(212 175 106 / 0.1);
+  --haze-1: rgb(58 66 143 / 0.55);
+  --haze-2: rgb(39 179 157 / 0.14);
+  --haze-3: rgb(212 175 106 / 0.12);
+  --silhouette: rgb(7 10 31 / 0.85);
+  --shadow: 0 1px 0 rgb(244 236 216 / 0.06) inset, 0 12px 30px -14px rgb(0 0 0 / 0.7), 0 2px 6px rgb(0 0 0 / 0.25);
+  --chart-1: #d4af6a;
+  --chart-2: #27b39d;
+  --chart-3: #8f98e8;
+  color-scheme: dark;
+}
+/* LIGHT */
+:root[data-theme="light"] {
+  --bg: #f6f0e1;
+  --bg-deep: #efe6d0;
+  --surface: rgb(255 252 244 / 0.7);
+  --card: rgb(255 252 244 / 0.82);
+  --card-solid: #fffaf0;
+  --text: #161b49;
+  --muted: #565a82;
+  --line: rgb(22 27 73 / 0.14);
+  --line-strong: rgb(154 116 33 / 0.5);
+  --accent: #1b2260;
+  --accent-2: var(--peacock-deep);
+  --accent-text: #fbf3dc;
+  --accent-ink: #7a5a14;
+  --soft: rgb(154 116 33 / 0.1);
+  --good: #0c6b5a;
+  --warn: #a2441c;
+  --warn-soft: rgb(162 68 28 / 0.09);
+  --halo: rgb(154 116 33 / 0.1);
+  --haze-1: rgb(212 175 106 / 0.35);
+  --haze-2: rgb(39 179 157 / 0.12);
+  --haze-3: rgb(58 66 143 / 0.1);
+  --silhouette: rgb(22 27 73 / 0.2);
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 12px 28px -16px rgb(22 27 73 / 0.35), 0 1px 3px rgb(22 27 73 / 0.1);
+  --chart-1: #9a7421;
+  --chart-2: #0f7a6a;
+  --chart-3: #3a428f;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    --bg: #f6f0e1; --bg-deep: #efe6d0; --surface: rgb(255 252 244 / 0.7); --card: rgb(255 252 244 / 0.82);
+    --card-solid: #fffaf0; --text: #161b49; --muted: #565a82; --line: rgb(22 27 73 / 0.14);
+    --line-strong: rgb(154 116 33 / 0.5); --accent: #1b2260; --accent-2: var(--peacock-deep);
+    --accent-text: #fbf3dc; --accent-ink: #7a5a14; --soft: rgb(154 116 33 / 0.1); --good: #0c6b5a;
+    --warn: #a2441c; --warn-soft: rgb(162 68 28 / 0.09); --halo: rgb(154 116 33 / 0.1);
+    --haze-1: rgb(212 175 106 / 0.35); --haze-2: rgb(39 179 157 / 0.12); --haze-3: rgb(58 66 143 / 0.1);
+    --silhouette: rgb(22 27 73 / 0.2);
+    --shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 12px 28px -16px rgb(22 27 73 / 0.35), 0 1px 3px rgb(22 27 73 / 0.1);
+    --chart-1: #9a7421; --chart-2: #0f7a6a; --chart-3: #3a428f; color-scheme: light;
+  }
+}

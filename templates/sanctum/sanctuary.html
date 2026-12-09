@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% load sanctum pfms %}
+{% block title %}Sanctuary{% endblock %}
+{% block content %}
+{% if entered %}
+<div class="gate" aria-hidden="true"><div class="door l"></div><div class="door r"></div>
+  <div class="seal">{% motif 'mandala' 'mandala' %}<p>प्रवेश</p></div></div>
+{% endif %}
+
+<section class="card hero hero-scene glow rise">
+  <div class="sun"></div>
+  <div class="flute parallax" data-depth="6">{% motif 'flute' %}</div>
+  {% motif 'palace' 'palace' %}
+  <p class="eyebrow" style="margin-top:1.1rem">{{ greeting }}, {{ prof.greeting_name }}</p>
+  <p class="reflection-line" style="max-width:34rem">{{ line }}</p>
+  {% if prof.intention %}<p class="small muted" style="margin-bottom:5rem">Your why: {{ prof.intention }}</p>{% else %}<div style="height:4rem"></div>{% endif %}
+</section>
+
+<div class="grid rise" style="--i:1">
+  <section class="card stat" aria-label="Focus today">
+    <div class="label">Focus today</div>
+    <div class="row" style="align-items:center;flex-wrap:nowrap">{{ focus_ring }}<div><div class="value">{{ focus_today }} min</div><div class="sub">of {{ focus_target }} aimed</div></div></div>
+    <div class="actions"><a class="btn small" href="{% url 'focus' %}">Begin a session</a></div>
+  </section>
+  <section class="card stat" aria-label="Safe to spend">
+    <div class="label">Safe to spend today</div>
+    <div class="value {% if n.safe_left_today < 0 %}warn{% endif %}">{{ n.safe_left_today|inr }}</div>
+    <div class="sub">{{ n.safe_per_day|inr }} a day until {{ n.next_inflow_on|date:"j M" }}</div>
+    <div class="actions"><a class="btn small" href="{% url 'quick_add' %}">Add a spend</a></div>
+  </section>
+</div>
+
+<h2>The day's three</h2>
+<section class="card rise" style="--i:2">
+  {% if plan.essentials %}
+  <ul class="list">
+    {% for t in plan.essentials %}
+    <li class="task">
+      <form method="post" action="{% url 'task_action' t.pk 'done' %}" class="inline">{% csrf_token %}<input type="hidden" name="next" value="{% url 'sanctuary' %}">
+        <button class="tick" type="submit" aria-label="Mark {{ t.title }} done">{% icon 'karma' 16 %}</button></form>
+      <div class="what"><strong>{{ t.title }}</strong>
+        <div class="meta">{% if t.course %}{{ t.course.name }} · {% endif %}{{ t.est_minutes }} min{% if t.due_on %} · due {{ t.due_on|date:"j M" }}{% endif %}</div></div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Nothing is pressing. Choose one task that moves a long-term ambition.</p>
+  {% endif %}
+  <div class="actions"><a class="btn small" href="{% url 'tasks' %}">All tasks</a><a class="btn small" href="{% url 'week' %}">Plan the week</a></div>
+  {% if plan.revise %}<p class="small" style="margin-top:0.8rem"><span class="pill gold">Recall due</span> {% for t in plan.revise %}{{ t.title }}{% if not forloop.last %}, {% endif %}{% endfor %} · <a href="{% url 'revise' %}">Revise</a></p>{% endif %}
+</section>
+
+{% for i in insights %}
+<div class="rise" style="--i:{{ forloop.counter|add:2 }}">{% include "_insight.html" %}</div>
+{% endfor %}
+
+<div class="split">
+  <div>
+    <h2>Practices</h2>
+    {% if practices %}
+    <section class="card">
+      <ul class="list">
+        {% for s in practices %}
+        <li>
+          <div class="what"><strong>{{ s.practice.name }}</strong><div class="meta">{{ s.week_done }}/{{ s.week_target }} this week · {{ s.run }}-day run</div></div>
+          <form method="post" action="{% url 'practice_toggle' s.practice.pk %}" class="inline">{% csrf_token %}<input type="hidden" name="next" value="{% url 'sanctuary' %}">
+            <button class="tick {% if s.done_today %}on{% endif %}" type="submit" aria-label="Toggle {{ s.practice.name }} today">{% icon 'karma' 16 %}</button></form>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% else %}
+      {% include "_empty.html" with empty=practices_empty cta_url=practices_url cta_label="Begin a practice" %}
+    {% endif %}
+  </div>
+  <div>
+    <h2>This week</h2>
+    <section class="card"><p class="small muted">Focused minutes</p>{{ week_bars }}</section>
+    {% if upcoming %}
+    <section class="card"><p class="small muted">Approaching</p>
+      <ul class="list">{% for a in upcoming %}<li><div class="what"><a href="{% url 'course_detail' a.course_id %}">{{ a.course.name }}: {{ a.title }}</a></div><span class="pill {% if a.due_on == today %}alert{% endif %}">{{ a.due_on|date:"j M" }}</span></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+  </div>
+</div>
+
+{% if not reflected %}
+<section class="card glow"><h3>Evening review</h3><p class="small muted">Five quiet minutes: what you did, where attention slipped, what tomorrow asks.</p><div class="actions"><a class="btn" href="{% url 'reflect' %}">Reflect</a></div></section>
+{% endif %}
+{% endblock %}

@@ -1,4 +1,31 @@
-# PFMS: Personal Finance Management System (website)
+# Sanctum: a personal strategic sanctuary (built on PFMS)
+
+One calm, cinematic place for a first-year engineering student's money, study, tasks, focus, habits, goals and reflection.
+The identity draws on the Mahabharata and Gita themes (Karma Yoga, Viveka, Samatvam, Indriya Nigraha, Abhyasa, Vairagya) as
+practical reasoning: no religious pressure, no shame, no belief required. Visuals are original: midnight blue, indigo, antique gold,
+ivory and peacock green, with feather, flute, mandala and palace-silhouette motifs.
+
+| Module | Route | What it does |
+|---|---|---|
+| Sanctuary | `/` | Today's three, focus ring, safe-to-spend, insights, practices, upcoming deadlines |
+| Karma | `/karma/` | Tasks weighted by how much they matter, weekly planner, focus timer (works offline) |
+| Vidya | `/vidya/` | Courses, weighted assessments, needed-average maths, spaced recall (1/3/7/14/30/60 days) |
+| Artha | `/artha/` | The original ledger, plus budget envelopes, pay-yourself-first plan, wealth projection, investing lessons |
+| Abhyasa | `/abhyasa/` | Forgiving practices ("never miss twice"), urge log with ten-minute pause and trigger patterns |
+| Sankalpa | `/sankalpa/` | Ambitions with milestones and measurable metrics, achievement screen |
+| Smriti | `/smriti/` | Evening review (action, attachment, learning, tomorrow), mood and energy |
+| Margdarshak | `/margdarshak/` | Rule-based mentor that reasons from your own records. No external AI; it says so on the page |
+| Insight, Calendar, Notices | `/insight/` `/calendar/` `/notifications/` | Analytics as server-side SVG, timetable and deadlines, de-duplicated in-app notices |
+
+**Design system:** `static/css/tokens.css` (colour, type, space, motion), `app.css` (components), `cinema.css` (atmosphere, onboarding, gate, loader).
+Dark and light themes, `prefers-reduced-motion` and a profile switch both stop all motion. No external fonts, libraries or images.
+**Offline:** a service worker caches the shell and visited pages (cleared on sign out); focus sessions queue on the device and sync later.
+**Data:** `/settings/data/` exports everything as JSON, transactions as CSV, restores non-ledger data atomically, and erases it on request.
+`python manage.py seed_demo && python manage.py seed_sanctum` fills a demo user. Run `pytest` for the full suite.
+
+---
+
+# PFMS: Personal Finance Management System (the finance core)
 
 A free, local-first money tracker for a hostel student. It is built with Python, Django and PostgreSQL.
 

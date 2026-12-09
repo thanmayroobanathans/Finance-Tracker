@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Smriti{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">स्मृति</span><h1>Evening review</h1><p class="reflection-line">{{ line }}</p></div>
+<p class="small muted">Today: {{ focus_today }} focused minutes · {{ done_today }} task{{ done_today|pluralize }} finished.</p>
+<form method="post" class="card glow rise" novalidate>
+  {% csrf_token %}
+  {% for f in form.visible_fields %}
+    <label for="{{ f.id_for_label }}">{{ f.label }}{% if f.name == 'mood' %} <span class="muted">(1 low · 5 bright)</span>{% elif f.name == 'energy' %} <span class="muted">(1 drained · 5 full)</span>{% endif %}</label>
+    {% if f.field.widget.input_type != 'range' and f.name != 'tomorrow' %}{{ f }}{% else %}{{ f }}{% endif %}{{ f.errors }}
+  {% endfor %}
+  <p style="margin-top:1.1rem"><button class="primary block" type="submit">{% if saved %}Update today's review{% else %}Hold this day{% endif %}</button></p>
+</form>
+<h2>Earlier</h2>
+{% if history %}
+{% for r in history %}
+<section class="card"><div class="row" style="align-items:baseline"><h3>{{ r.day|date:"l, j M" }}</h3><span class="pill">mood {{ r.mood }} · energy {{ r.energy }}</span></div>
+  {% if r.action %}<p class="small"><strong>Action:</strong> {{ r.action }}</p>{% endif %}{% if r.attachment %}<p class="small"><strong>Pulled away by:</strong> {{ r.attachment }}</p>{% endif %}
+  {% if r.learning %}<p class="small"><strong>Learned:</strong> {{ r.learning }}</p>{% endif %}{% if r.tomorrow %}<p class="small"><strong>Next:</strong> {{ r.tomorrow }}</p>{% endif %}</section>
+{% endfor %}
+{% else %}{% include "_empty.html" with empty=empty %}{% endif %}
+{% endblock %}

@@ -1,0 +1,95 @@
+/* Atmosphere. The scene is lit, not flat: a hazy backdrop, a clear light direction, a faint star field,
+   one slow rotating mandala, a palace silhouette on the horizon, a gentle vignette, very little grain.
+   Motion is slow and optional (see reduce-motion). */
+.cosmos { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.cosmos::before {  /* light direction: from upper right, like first light over a palace */
+  content: ""; position: absolute; inset: -20%;
+  background:
+    radial-gradient(60% 45% at 85% 0%, var(--haze-3), transparent 70%),
+    radial-gradient(70% 55% at 10% 15%, var(--haze-1), transparent 72%),
+    radial-gradient(60% 40% at 50% 105%, var(--haze-2), transparent 70%);
+  animation: haze-drift 40s ease-in-out infinite alternate;
+}
+.cosmos::after {  /* vignette */
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(120% 90% at 50% 40%, transparent 55%, color-mix(in srgb, var(--bg-deep) 70%, transparent) 100%);
+}
+@keyframes haze-drift { to { transform: translate3d(-3%, 2%, 0) scale(1.05); } }
+.cosmos canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cosmos .grain { position: absolute; inset: 0; opacity: 0.035; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.cosmos .mandala-bg { position: absolute; width: min(120vw, 900px); right: -30vw; top: -14vh; opacity: 0.14; animation: spin 240s linear infinite; }
+:root[data-theme="light"] .cosmos .mandala-bg { opacity: 0.2; }
+.cosmos .feather-bg { position: absolute; width: 140px; left: 4vw; bottom: 14vh; opacity: 0.16; transform: rotate(-16deg); animation: sway 14s ease-in-out infinite alternate; }
+@keyframes sway { to { transform: rotate(-9deg) translateY(-8px); } }
+@media (max-width: 899px) { .cosmos .feather-bg { display: none; } }
+
+/* hero card: palace silhouette on its horizon */
+.hero-scene { position: relative; isolation: isolate; }
+.hero-scene .palace { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46%; color: var(--silhouette); z-index: -1; pointer-events: none; }
+.hero-scene::after { content: ""; position: absolute; inset: auto 0 0; height: 55%; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--haze-3) 70%, transparent)); z-index: -2; pointer-events: none; }
+.hero-scene .sun { position: absolute; right: 8%; top: -40px; width: 160px; height: 160px; border-radius: 50%; z-index: -2; background: radial-gradient(circle, var(--haze-3), transparent 68%); }
+.hero-scene .flute { position: absolute; left: 1.1rem; top: 0.8rem; width: 120px; opacity: 0.55; }
+.parallax { will-change: transform; transition: transform 0.3s var(--ease-soft); }
+
+/* welcome / onboarding */
+.stage { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; overflow: hidden; background: radial-gradient(90% 70% at 50% 25%, #1a2263, var(--midnight) 60%, var(--midnight-deep)); color: var(--ivory); --text: var(--ivory); --muted: #b5bade; --line: rgb(212 175 106 / 0.2); --line-strong: rgb(212 175 106 / 0.42); --accent-ink: var(--gold-bright); }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.stage .big-feather { position: absolute; width: min(46vh, 300px); right: 8vw; top: 6vh; opacity: 0.55; filter: drop-shadow(0 0 30px rgb(212 175 106 / 0.18)); animation: sway 16s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.stage .big-mandala { position: absolute; width: 140vmax; left: 50%; top: 50%; margin: -70vmax 0 0 -70vmax; opacity: 0.1; animation: spin 360s linear infinite; }
+.stage .horizon { position: absolute; left: 0; right: 0; bottom: 0; height: 24vh; color: rgb(5 7 22 / 0.95); }
+.stage .horizon::before { content: ""; position: absolute; inset: -30% 0 auto; height: 60%; background: radial-gradient(70% 100% at 50% 100%, rgb(212 175 106 / 0.38), transparent 72%); }
+.stage .horizon .palace { position: absolute; inset: 0; width: 100%; height: 100%; }
+.slides { position: relative; z-index: 2; width: min(92vw, 34rem); text-align: left; padding: 0 0.5rem; }
+.slide { position: absolute; inset: 0 0 auto; opacity: 0; transform: translateY(14px); pointer-events: none; transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); }
+.slide.on { position: relative; opacity: 1; transform: none; pointer-events: auto; }
+.slide .sa { font-size: clamp(2.4rem, 11vw, 4.4rem); line-height: 1.1; display: block; background: linear-gradient(180deg, var(--gold-bright), var(--gold-deep)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.slide h1 { font-size: clamp(1.7rem, 6vw, 2.5rem); margin: 0.4rem 0 0.7rem; }
+.slide p { font-size: 1.15rem; line-height: 1.6; color: #d8dcf3; max-width: 28rem; }
+.slide .final-line { font-family: var(--font-display); font-style: italic; font-size: clamp(1.25rem, 4.5vw, 1.7rem); line-height: 1.5; color: var(--gold-bright); }
+.stage-nav { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(10vh + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 1rem; }
+.pips { display: flex; gap: 0.5rem; } .pips i { width: 26px; height: 2px; background: rgb(244 236 216 / 0.25); border-radius: 2px; transition: background 0.5s, width 0.5s; } .pips i.on { background: var(--gold); width: 42px; }
+.stage .skip { position: absolute; top: calc(1rem + env(safe-area-inset-top)); right: 1rem; z-index: 4; font-size: 0.85rem; background: none; border: 0; color: var(--muted); min-height: 40px; }
+.stage .wordmark { position: absolute; top: calc(1.1rem + env(safe-area-inset-top)); left: 1.2rem; z-index: 4; display: flex; align-items: center; gap: 0.6rem; font-family: var(--font-display); letter-spacing: 0.14em; }
+
+/* bare pages (sign in, begin, errors) */
+body.bare { background: radial-gradient(90% 70% at 50% 0%, var(--indigo-2) -40%, var(--bg) 60%); }
+.bare-wrap { position: relative; z-index: 2; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem 1rem; }
+.bare-card { width: min(100%, 26rem); }
+.bare-card .brand { justify-content: center; margin-bottom: 1.2rem; }
+.bare-card h1 { text-align: center; }
+.bare-card .lead { text-align: center; color: var(--muted); }
+
+/* gate: entering the sanctuary */
+.gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--midnight-deep); color: var(--ivory); animation: gate-out 0.01s linear 2.9s forwards; }
+.gate .door { position: absolute; top: 0; bottom: 0; width: 50.2%; background: linear-gradient(90deg, #0a0f34, #151c55); border: 0 solid var(--gold); transition: transform 1.5s var(--ease-soft) 1.1s; }
+.gate .door.l { left: 0; border-right-width: 1px; } .gate .door.r { right: 0; border-left-width: 1px; background: linear-gradient(270deg, #0a0f34, #151c55); }
+.gate .door::after { content: ""; position: absolute; inset: 12% 14%; border: 1px solid rgb(212 175 106 / 0.35); border-radius: 160px 160px 8px 8px; }
+.gate.open .door.l { transform: translateX(-102%); } .gate.open .door.r { transform: translateX(102%); }
+.gate .seal { position: relative; z-index: 2; text-align: center; transition: opacity 0.8s 0.5s, transform 1.2s 0.5s; }
+.gate.open .seal { opacity: 0; transform: scale(1.4); }
+.gate .seal .mandala { width: 150px; height: 150px; animation: spin 20s linear infinite; }
+.gate .seal p { font-family: var(--font-display); letter-spacing: 0.2em; color: var(--gold-bright); margin-top: 0.6rem; }
+@keyframes gate-out { to { visibility: hidden; opacity: 0; pointer-events: none; } }
+
+/* loader: appears only if a page takes a moment */
+.progress-line { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 120; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--peacock), var(--gold), var(--gold-bright)); opacity: 0; }
+.progress-line.go { opacity: 1; animation: load 8s cubic-bezier(0.1, 0.6, 0.2, 1) forwards; }
+@keyframes load { to { transform: scaleX(0.92); } }
+.loader { position: fixed; inset: 0; z-index: 110; display: grid; place-content: center; justify-items: center; gap: 0.8rem; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(6px); opacity: 0; pointer-events: none; transition: opacity 0.4s; }
+.loader.show { opacity: 1; pointer-events: auto; }
+.loader .mandala { width: 90px; height: 90px; animation: spin 6s linear infinite; }
+.loader p { color: var(--muted); font-family: var(--font-display); font-style: italic; }
+.offline-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 130; text-align: center; font-size: 0.8rem; padding: 0.25rem; background: var(--gold); color: #1a1303; transform: translateY(-100%); transition: transform 0.4s; }
+.offline-bar.show { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmos::before, .cosmos .mandala-bg, .cosmos .feather-bg, .stage .big-feather, .stage .big-mandala { animation: none !important; }
+  .gate { animation-delay: 0.2s !important; } .gate .door { transition: none; }
+}
+html.reduce-motion .cosmos::before, html.reduce-motion .cosmos .mandala-bg, html.reduce-motion .cosmos .feather-bg, html.reduce-motion .stage .big-feather, html.reduce-motion .stage .big-mandala { animation: none !important; }
+html.reduce-motion .gate { display: none; }
+
+@media (max-width: 700px) {
+  .stage .big-feather { width: min(30vh, 190px); right: 6vw; top: 9vh; opacity: 0.4; }
+  .slides { margin-top: 18vh; }
+}

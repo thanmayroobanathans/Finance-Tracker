@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Karma{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">कर्म</span><h1>Karma · Action</h1><p>Put everything down so your mind can rest. Then choose what truly matters today. Mark each by how much it matters, not how loud it feels.</p></div>
+<nav class="seg" aria-label="Filter">
+  <a href="?view=open" {% if view == 'open' %}aria-current="true"{% endif %}>Open · {{ counts.open }}</a>
+  <a href="?view=today" {% if view == 'today' %}aria-current="true"{% endif %}>Today · {{ counts.today }}</a>
+  <a href="?view=overdue" {% if view == 'overdue' %}aria-current="true"{% endif %}>Past date · {{ counts.overdue }}</a>
+  <a href="?view=done" {% if view == 'done' %}aria-current="true"{% endif %}>Done</a>
+</nav>
+{% if tasks %}
+<section class="card rise"><ul class="list">
+  {% for t in tasks %}
+  <li class="task {% if t.weight == 1 %}w1{% endif %}" style="padding-left:{% if t.weight == 1 %}0.6rem{% else %}0{% endif %}">
+    {% if t.status == 'open' %}
+    <form method="post" action="{% url 'task_action' t.pk 'done' %}" class="inline">{% csrf_token %}<button class="tick" type="submit" aria-label="Mark {{ t.title }} done">{% icon 'karma' 16 %}</button></form>
+    {% else %}
+    <form method="post" action="{% url 'task_action' t.pk 'reopen' %}" class="inline">{% csrf_token %}<button class="tick on" type="submit" aria-label="Reopen {{ t.title }}">{% icon 'karma' 16 %}</button></form>
+    {% endif %}
+    <div class="what"><strong {% if t.status != 'open' %}class="void"{% endif %}>{{ t.title }}</strong>
+      <div class="meta">{{ t.get_weight_display }} · {{ t.est_minutes }} min{% if t.course %} · {{ t.course.name }}{% endif %}{% if t.project %} · {{ t.project }}{% endif %}
+        {% if t.due_on %} · <span class="{% if t.due_on < today and t.status == 'open' %}warn{% endif %}">due {{ t.due_on|date:"j M" }}</span>{% endif %}{% if t.planned_for %} · planned {{ t.planned_for|date:"D j M" }}{% endif %}{% if t.postponed >= 2 %} · moved {{ t.postponed }}×{% endif %}</div>
+      {% if t.postponed >= 3 and t.status == 'open' %}<div class="small warn">Moved several times. Either do the smallest first step now, or let it go.</div>{% endif %}
+      {% if t.status == 'open' %}
+      <div class="actions">
+        <form method="post" action="{% url 'task_action' t.pk 'plan' %}">{% csrf_token %}<button class="small" name="day" value="today" type="submit">Today</button> <button class="small" name="day" value="tomorrow" type="submit">Tomorrow</button></form>
+        <form method="post" action="{% url 'task_action' t.pk 'drop' %}">{% csrf_token %}<button class="small" type="submit">Let go</button></form>
+        <a class="btn small" href="{% url 'focus' %}?task={{ t.pk }}">Focus</a>
+      </div>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ul></section>
+{% else %}
+<div class="card empty rise">{% motif 'feather' %}<h3>{{ empty.0 }}</h3><p>{{ empty.1 }}</p></div>
+{% endif %}
+
+<h2 id="new">Put something down</h2>
+<form method="post" class="card glow" novalidate>
+  {% csrf_token %}
+  <div class="inline-form"><input name="n-title" placeholder="What needs doing?" required aria-label="Task title" value="{{ form.title.value|default:'' }}"><button class="primary" type="submit">Add</button></div>
+  {{ form.title.errors }}
+  <details><summary>More detail</summary>
+    {% for f in form.visible_fields %}{% if f.name != 'title' %}<label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}{% endif %}{% endfor %}
+  </details>
+</form>
+{% endblock %}

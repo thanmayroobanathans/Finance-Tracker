@@ -1,0 +1,6 @@
+{% load sanctum %}<div class="card empty">
+  {% motif 'feather' %}
+  <h3>{{ empty.0 }}</h3>
+  <p>{{ empty.1 }}</p>
+  {% if cta_url %}<a class="btn primary" href="{{ cta_url }}">{{ cta_label }}</a>{% endif %}
+</div>

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Session complete{% endblock %}
+{% block content %}
+<section class="card celebrate glow rise">
+  {% motif 'mandala' 'mandala' %}
+  <p class="eyebrow">{% if s.completed %}Session complete{% else %}Session saved{% endif %}</p>
+  <div class="big">{{ s.actual_min }} min</div>
+  <p class="reflection-line" style="max-width:26rem;margin:0.4rem auto">{{ line }}</p>
+  <p class="small muted">{% if s.drifts %}You came back {{ s.drifts }} time{{ s.drifts|pluralize }}. That is the skill. {% endif %}Today: {{ total }} of {{ target }} minutes.</p>
+  <div class="actions" style="justify-content:center"><a class="btn primary" href="{% url 'focus' %}">Another</a><a class="btn" href="{% url 'sanctuary' %}">Return</a></div>
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load sanctum pfms %}
+{% block title %}Urges{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">इन्द्रिय निग्रह</span><h1>Noticing urges</h1><p>An urge is a visitor, not an instruction. Name it, wait a few minutes, then choose. Logging it takes ten seconds and shows your patterns.</p></div>
+<section class="card hero glow rise" id="pause">
+  <p class="eyebrow">Ten-minute pause</p>
+  <p class="reflection-line" id="pause-line">{{ pause.0 }}</p>
+  <div class="row" style="align-items:center"><div class="big" id="pause-time" style="font-size:2.4rem">10:00</div><button type="button" id="pause-btn" class="primary">Start the pause</button></div>
+</section>
+{% if pat.total %}
+<div class="grid rise" style="--i:1">
+  <div class="card stat"><div class="label">Last 60 days</div><div class="value">{{ pat.total }} noted</div><div class="sub">{{ pat.pause_rate }}% paused or redirected</div></div>
+  <div class="card stat"><div class="label">Held back</div><div class="value good">{{ pat.kept|inr }}</div><div class="sub">Top trigger: {{ pat.top_trigger_label }}{% if pat.peak_band %} · {{ pat.peak_band }}{% endif %}</div></div>
+</div>
+{% endif %}
+<h2>Log an urge</h2>
+<form method="post" class="card" novalidate>{% csrf_token %}{% include "core/_fields.html" %}<p style="margin-top:1rem"><button class="primary block" type="submit">Note it</button></p></form>
+{% if recent %}
+<h2>Recent</h2>
+<section class="card"><ul class="list">{% for u in recent %}<li><div class="what"><strong>{{ u.get_kind_display }}</strong> · {{ u.get_trigger_display }}<div class="meta">{{ u.occurred_at|date:"D j M, H:i" }} · {{ u.get_outcome_display }}{% if u.note %} · {{ u.note }}{% endif %}</div></div>{% if u.amount %}<span class="amt">{{ u.amount|inr }}</span>{% endif %}</li>{% endfor %}</ul></section>
+{% else %}{% include "_empty.html" with empty=empty %}{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){var b=document.getElementById('pause-btn'),t=document.getElementById('pause-time'),end,iv;
+function f(s){s=Math.max(0,s);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+b.addEventListener('click',function(){if(iv){clearInterval(iv);iv=null;t.textContent='10:00';b.textContent='Start the pause';return}
+end=Date.now()+600000;b.textContent='Stop';iv=setInterval(function(){var l=Math.round((end-Date.now())/1000);t.textContent=f(l);if(l<=0){clearInterval(iv);iv=null;b.textContent='Start again';document.getElementById('pause-line').textContent='Ten minutes have passed. Do you still want it? Now it is a choice.';try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}},500)});})();
+</script>
+{% endblock %}

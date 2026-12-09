@@ -1,0 +1,9 @@
+{% load sanctum %}<section class="card insight {% if i.tone == 'alert' %}alert{% endif %}">
+  <div class="mark" aria-hidden="true">{{ i.sa }}</div>
+  <div style="flex:1;min-width:0">
+    <h3>{{ i.title }}</h3>
+    <p class="small" style="color:var(--text)">{{ i.body }}</p>
+    {% if i.evidence %}<div class="ev">Based on: {{ i.evidence }}</div>{% endif %}
+    {% if i.url %}<div class="actions"><a class="btn small" href="{{ i.url }}">{{ i.action }}</a></div>{% endif %}
+  </div>
+</section>

@@ -1,0 +1,15 @@
+{% extends "base_bare.html" %}
+{% load sanctum %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="state" style="min-height:0;padding-top:0">
+  {% motif 'feather' 'feather' %}
+  <span class="sa" lang="sa">{{ sa }}</span>
+  <h1>{{ title }}</h1>
+  <p>{{ body }}</p>
+  <div class="row tight" style="justify-content:center">
+    <a class="btn primary" href="/">Return to the sanctuary</a>
+    {% if code == 'offline' %}<button type="button" onclick="location.reload()">Try again</button>{% endif %}
+  </div>
+</div>
+{% endblock %}

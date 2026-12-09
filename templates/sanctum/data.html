@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Your data{% endblock %}
+{% block content %}
+<div class="page-head rise"><p class="small"><a href="{% url 'settings' %}">← Settings</a></p><h1>Your data</h1><p>It is yours. It lives in your own database, travels only over your own connection, and leaves only when you export it.</p></div>
+<section class="card rise"><h3>Back up</h3><p class="small muted">A complete JSON copy of everything: finance and the rest.</p>
+  <div class="actions"><a class="btn primary" href="{% url 'export_json' %}">Download backup (JSON)</a><a class="btn" href="{% url 'export_csv' %}">Transactions (CSV)</a></div></section>
+<section class="card"><h3>Restore</h3><p class="small muted">Replaces your study, task, practice, goal, reflection and mentor data with the file's. Finance data is left alone (the ledger is protected by the database; restore it from a database backup).</p>
+  <form method="post" action="{% url 'restore' %}" enctype="multipart/form-data">{% csrf_token %}<input type="file" name="backup" accept="application/json,.json" required><p style="margin-top:0.8rem"><button type="submit">Restore from file</button></p></form></section>
+<section class="card"><h3>Erase</h3><p class="small muted">Deletes study, task, practice, goal, reflection and mentor data. Finance data is untouched. Download a backup first.</p>
+  <form method="post" action="{% url 'wipe' %}">{% csrf_token %}<label for="confirm">Type ERASE to confirm</label><input id="confirm" name="confirm" autocomplete="off"><p style="margin-top:0.8rem"><button class="danger" type="submit">Erase</button></p></form></section>
+<section class="card"><h3>Privacy, in short</h3><ul class="small"><li>Passwords are stored only as Argon2 hashes.</li><li>No analytics, trackers, ads or outside fonts. The mentor runs on your own data, on your own server.</li><li>Offline pages are cached on this device and cleared when you sign out.</li></ul></section>
+{% endblock %}

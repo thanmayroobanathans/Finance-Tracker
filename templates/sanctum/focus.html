@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Focus{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">ध्यान</span><h1>Focus</h1><p>One thing, fully. When attention wanders, notice, name it, return. The noticing is the practice.</p></div>
+<section class="card timer glow rise" id="timer">
+  <div class="timer-face">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="t-bg" cx="50" cy="50" r="46" fill="none" stroke-width="2"/><circle class="t-fg" cx="50" cy="50" r="46" fill="none" stroke-width="2.4"/></svg>
+    <div class="breath"></div>
+    <div class="timer-time"><span id="t-display" aria-live="off">25:00</span><small id="t-status">Ready</small></div>
+  </div>
+
+  <div id="t-run">
+    <div class="pre-session">
+      <div class="chips durations" role="radiogroup" aria-label="Length">
+        <label><input type="radio" name="dur" value="15"><span>15</span></label>
+        <label><input type="radio" name="dur" value="25" checked><span>25</span></label>
+        <label><input type="radio" name="dur" value="45"><span>45</span></label>
+        <label><input type="radio" name="dur" value="60"><span>60</span></label>
+        <label><input type="radio" name="dur" value="90"><span>90</span></label>
+      </div>
+      <label for="f-intention">What will you do?</label>
+      <input id="f-intention" maxlength="140" placeholder="e.g. Solve 5 problems from Thermodynamics, unit 2">
+      <div class="row">
+        <div><label for="f-task">Task</label><select id="f-task"><option value="">—</option>{% for t in tasks %}<option value="{{ t.pk }}" {% if request.GET.task == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.title }}</option>{% endfor %}</select></div>
+        <div><label for="f-course">Course</label><select id="f-course"><option value="">—</option>{% for c in courses %}<option value="{{ c.pk }}">{{ c.name }}</option>{% endfor %}</select></div>
+      </div>
+      <details><summary>Custom length</summary><input id="dur-custom" type="number" min="1" max="240" placeholder="minutes"></details>
+    </div>
+    <div class="actions" style="justify-content:center;margin-top:1rem">
+      <button id="t-start" class="primary huge btn" type="button">Begin</button>
+      <button id="t-drift" type="button" hidden>I drifted</button>
+      <button id="t-end" type="button" hidden>Finish early</button>
+    </div>
+  </div>
+
+  <div id="t-after" hidden>
+    <h3 id="t-after-text">Well held.</h3>
+    <p class="small muted">How deep did it feel?</p>
+    <div class="chips" style="justify-content:center">{% for n in "12345" %}<button type="button" data-depth="{{ n }}" class="small" style="min-width:44px">{{ n }}</button>{% endfor %}</div>
+    <p class="small muted">1 scattered · 5 absorbed</p>
+  </div>
+  <form id="focus-log" hidden>{% csrf_token %}</form>
+  {{ drift|json_script:"drift-lines" }}
+</section>
+<p class="small muted" style="text-align:center">Today: {{ today_min }} of {{ target }} minutes aimed. Sessions save on this device if you are offline.</p>
+
+{% if recent %}
+<h2>Recent</h2>
+<section class="card"><ul class="list">{% for s in recent %}<li><div class="what"><strong>{{ s.actual_min }} min</strong> {% if s.intention %}· {{ s.intention }}{% endif %}<div class="meta">{{ s.started_at|date:"D j M, H:i" }}{% if s.drifts %} · returned {{ s.drifts }}×{% endif %}</div></div>{% if s.depth %}<span class="pill gold">depth {{ s.depth }}</span>{% endif %}</li>{% endfor %}</ul></section>
+{% endif %}
+{% endblock %}

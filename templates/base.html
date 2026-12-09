@@ -1,43 +1,118 @@
-{% load static %}<!doctype html>
-<html lang="en" data-theme="{{ theme|default:'system' }}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#1f5a46">
-  <title>{% block title %}PFMS{% endblock %} · PFMS</title>
-  <link rel="stylesheet" href="{% static 'css/app.css' %}">
-</head>
-<body>
-  <img class="watermark" src="{% static 'img/akilamana_watermark.jpg' %}" alt="" aria-hidden="true" onerror="this.remove()">
+{% extends "_root.html" %}
+{% load static sanctum %}
+{% block body %}
+{% include "_cosmos.html" %}
+<div class="shell">
+  {% if user.is_authenticated %}
+  <aside class="sidebar" aria-label="Main">
+    <a class="brand" href="{% url 'sanctuary' %}">{% motif 'knot' 'mark' %}Sanctum</a>
+    <a class="nav" href="{% url 'sanctuary' %}" {% if section == 'sanctuary' %}aria-current="page"{% endif %}>{% icon 'sanctuary' %}Sanctuary<span class="sa">आश्रय</span></a>
+    <div class="navgroup">Act</div>
+    <a class="nav" href="{% url 'tasks' %}" {% if section == 'karma' %}aria-current="page"{% endif %}>{% icon 'karma' %}Karma<span class="sa">कर्म</span></a>
+    <a class="nav" href="{% url 'calendar' %}" {% if section == 'calendar' %}aria-current="page"{% endif %}>{% icon 'calendar' %}Calendar</a>
+    <a class="nav" href="{% url 'vidya' %}" {% if section == 'vidya' %}aria-current="page"{% endif %}>{% icon 'vidya' %}Vidya<span class="sa">विद्या</span></a>
+    <a class="nav" href="{% url 'home' %}" {% if section == 'artha' %}aria-current="page"{% endif %}>{% icon 'artha' %}Artha<span class="sa">अर्थ</span></a>
+    <div class="navgroup">Govern</div>
+    <a class="nav" href="{% url 'practices' %}" {% if section == 'abhyasa' %}aria-current="page"{% endif %}>{% icon 'abhyasa' %}Abhyasa<span class="sa">अभ्यास</span></a>
+    <a class="nav" href="{% url 'ambitions' %}" {% if section == 'sankalpa' %}aria-current="page"{% endif %}>{% icon 'sankalpa' %}Sankalpa<span class="sa">संकल्प</span></a>
+    <a class="nav" href="{% url 'reflect' %}" {% if section == 'smriti' %}aria-current="page"{% endif %}>{% icon 'smriti' %}Smriti<span class="sa">स्मृति</span></a>
+    <div class="navgroup">Counsel</div>
+    <a class="nav" href="{% url 'mentor' %}" {% if section == 'mentor' %}aria-current="page"{% endif %}>{% icon 'mentor' %}Margdarshak<span class="sa">मार्गदर्शक</span></a>
+    <a class="nav" href="{% url 'insight' %}" {% if section == 'insight' %}aria-current="page"{% endif %}>{% icon 'insight' %}Insight</a>
+    <div class="foot">
+      <a class="nav" href="{% url 'settings' %}" {% if section == 'settings' %}aria-current="page"{% endif %} style="padding-left:0">{% icon 'settings' 18 %} Settings</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link small" type="submit">Sign out{% if display_name %} · {{ display_name }}{% endif %}</button></form>
+    </div>
+  </aside>
+  {% endif %}
+
   <header class="top">
-    <a class="brand" href="{% url 'home' %}">PFMS</a>
+    <a class="brand" href="{% url 'sanctuary' %}">{% motif 'knot' 'mark' %}Sanctum</a>
     {% if user.is_authenticated %}
-    <nav class="top-links">
-      <a href="{% url 'settings' %}">Settings</a>
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link" type="submit">Sign out</button></form>
-    </nav>
+    <div class="top-actions">
+      <form method="post" action="{% url 'set_theme' %}" class="inline" data-quiet>{% csrf_token %}<input type="hidden" name="theme" value="">
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="Switch between dark and light">{% icon 'moon' %}</button></form>
+      <a class="icon-btn" href="{% url 'notifications' %}" aria-label="Notifications{% if unread %}, {{ unread }} unread{% endif %}">{% icon 'bell' %}{% if unread %}<span class="badge">{{ unread }}</span>{% endif %}</a>
+    </div>
     {% endif %}
   </header>
-  <main>
+
+  <main id="main">
     {% if messages %}
     <ul class="messages" role="status">
       {% for message in messages %}<li class="msg {{ message.tags }}">{{ message }}</li>{% endfor %}
     </ul>
     {% endif %}
+    {% if user.is_authenticated %}
+      {% if section == 'artha' %}
+      <nav class="seg" aria-label="Artha">
+        <a href="{% url 'home' %}" {% if url_name == 'home' %}aria-current="true"{% endif %}>Today</a>
+        <a href="{% url 'transactions' %}" {% if url_name == 'transactions' or url_name == 'transaction_edit' %}aria-current="true"{% endif %}>History</a>
+        <a href="{% url 'budget' %}" {% if url_name == 'budget' %}aria-current="true"{% endif %}>Budget</a>
+        <a href="{% url 'wealth' %}" {% if url_name == 'wealth' %}aria-current="true"{% endif %}>Wealth</a>
+        <a href="{% url 'habits' %}" {% if url_name == 'habits' %}aria-current="true"{% endif %}>Small leaks</a>
+        <a href="{% url 'friends' %}" {% if url_name == 'friends' %}aria-current="true"{% endif %}>Friends</a>
+        <a href="{% url 'accounts' %}" {% if url_name == 'accounts' or url_name == 'transfer' %}aria-current="true"{% endif %}>Accounts</a>
+        <a href="{% url 'learn' %}" {% if url_name == 'learn' %}aria-current="true"{% endif %}>Learn</a>
+      </nav>
+      {% elif section == 'karma' %}
+      <nav class="seg" aria-label="Karma">
+        <a href="{% url 'tasks' %}" {% if url_name == 'tasks' %}aria-current="true"{% endif %}>Tasks</a>
+        <a href="{% url 'week' %}" {% if url_name == 'week' %}aria-current="true"{% endif %}>Week</a>
+        <a href="{% url 'focus' %}" {% if url_name == 'focus' or url_name == 'focus_done' %}aria-current="true"{% endif %}>Focus</a>
+      </nav>
+      {% elif section == 'vidya' %}
+      <nav class="seg" aria-label="Vidya">
+        <a href="{% url 'vidya' %}" {% if url_name == 'vidya' or url_name == 'course_detail' %}aria-current="true"{% endif %}>Courses</a>
+        <a href="{% url 'revise' %}" {% if url_name == 'revise' %}aria-current="true"{% endif %}>Revise</a>
+      </nav>
+      {% elif section == 'abhyasa' %}
+      <nav class="seg" aria-label="Abhyasa">
+        <a href="{% url 'practices' %}" {% if url_name == 'practices' %}aria-current="true"{% endif %}>Practices</a>
+        <a href="{% url 'urges' %}" {% if url_name == 'urges' %}aria-current="true"{% endif %}>Urges</a>
+      </nav>
+      {% endif %}
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
+
   {% if user.is_authenticated %}
-  {% with url=request.resolver_match.url_name %}
   <nav class="tabs" aria-label="Main">
-    <a href="{% url 'home' %}" {% if url == 'home' %}aria-current="page"{% endif %}>Home</a>
-    <a href="{% url 'transactions' %}" {% if url == 'transactions' or url == 'transaction_edit' %}aria-current="page"{% endif %}>History</a>
-    <a href="{% url 'friends' %}" {% if url == 'friends' %}aria-current="page"{% endif %}>Friends</a>
-    <a href="{% url 'habits' %}" {% if url == 'habits' %}aria-current="page"{% endif %}>Habits</a>
-    <a href="{% url 'accounts' %}" {% if url == 'accounts' or url == 'transfer' %}aria-current="page"{% endif %}>Accounts</a>
+    <a href="{% url 'sanctuary' %}" {% if section == 'sanctuary' %}aria-current="page"{% endif %}>{% icon 'sanctuary' 22 %}Sanctuary</a>
+    <a href="{% url 'tasks' %}" {% if section == 'karma' %}aria-current="page"{% endif %}>{% icon 'karma' 22 %}Karma</a>
+    <button class="tab plus" type="button" data-open-sheet="quick" aria-label="Add something">{% icon 'plus' 26 %}</button>
+    <a href="{% url 'vidya' %}" {% if section == 'vidya' %}aria-current="page"{% endif %}>{% icon 'vidya' 22 %}Vidya</a>
+    <button class="tab" type="button" data-open-sheet="more" {% if section == 'artha' or section == 'abhyasa' or section == 'sankalpa' or section == 'smriti' or section == 'mentor' %}aria-current="page" style="color:var(--accent-ink)"{% endif %}>{% icon 'more' 22 %}More</button>
   </nav>
-  {% endwith %}
+
+  <dialog class="sheet" id="quick" aria-label="Add">
+    <div class="sheet-inner"><div class="sheet-grip"></div>
+      <div class="sheet-grid">
+        <a href="{% url 'quick_add' %}">{% icon 'artha' 24 %}A spend</a>
+        <a href="{% url 'tasks' %}#new">{% icon 'karma' 24 %}A task</a>
+        <a href="{% url 'focus' %}">{% icon 'focus' 24 %}Focus</a>
+        <a href="{% url 'urges' %}">{% icon 'abhyasa' 24 %}An urge</a>
+        <a href="{% url 'reflect' %}">{% icon 'smriti' 24 %}Reflect</a>
+        <a href="{% url 'money_in' %}">{% icon 'plus' 24 %}Money in</a>
+      </div>
+    </div>
+  </dialog>
+  <dialog class="sheet" id="more" aria-label="All of Sanctum">
+    <div class="sheet-inner"><div class="sheet-grip"></div>
+      <div class="sheet-grid">
+        <a href="{% url 'home' %}">{% icon 'artha' 24 %}Artha<span class="sa">अर्थ</span></a>
+        <a href="{% url 'practices' %}">{% icon 'abhyasa' 24 %}Abhyasa<span class="sa">अभ्यास</span></a>
+        <a href="{% url 'ambitions' %}">{% icon 'sankalpa' 24 %}Sankalpa<span class="sa">संकल्प</span></a>
+        <a href="{% url 'reflect' %}">{% icon 'smriti' 24 %}Smriti<span class="sa">स्मृति</span></a>
+        <a href="{% url 'mentor' %}">{% icon 'mentor' 24 %}Mentor<span class="sa">मार्गदर्शक</span></a>
+        <a href="{% url 'calendar' %}">{% icon 'calendar' 24 %}Calendar</a>
+        <a href="{% url 'insight' %}">{% icon 'insight' 24 %}Insight</a>
+        <a href="{% url 'notifications' %}">{% icon 'bell' 24 %}Notices</a>
+        <a href="{% url 'settings' %}">{% icon 'settings' 24 %}Settings</a>
+      </div>
+      <form method="post" action="{% url 'logout' %}" style="text-align:center;margin-top:0.8rem">{% csrf_token %}<button class="link small" type="submit">Sign out</button></form>
+    </div>
+  </dialog>
   {% endif %}
-  {% block scripts %}{% endblock %}
-</body>
-</html>
+</div>
+{% endblock %}

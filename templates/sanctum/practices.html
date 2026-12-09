@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load sanctum %}
+{% block title %}Abhyasa{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">अभ्यास</span><h1>Abhyasa · Practice</h1><p>Steady, small, forgiving. One missed day is life; two in a row is a pattern. Never miss twice.</p></div>
+{% if stats %}
+<p class="small muted">{{ done_n }} of {{ stats|length }} done today.</p>
+{% for s in stats %}
+<section class="card rise" style="--i:{{ forloop.counter }}">
+  <div class="row" style="align-items:center;flex-wrap:nowrap">
+    <div style="flex:1;min-width:0"><h3>{{ s.practice.name }} {% if s.practice.kind == 'release' %}<span class="pill">releasing</span>{% endif %}</h3>
+      <div class="small muted">{{ s.run }}-day run · {{ s.week_done }}/{{ s.week_target }} this week · {{ s.consistency }}% over 28 days</div>
+      {% if s.practice.cue %}<div class="small muted">Cue: {{ s.practice.cue }}</div>{% endif %}</div>
+    <form method="post" action="{% url 'practice_toggle' s.practice.pk %}" class="inline">{% csrf_token %}
+      <button class="tick {% if s.done_today %}on{% endif %}" style="width:44px;height:44px" type="submit" aria-label="Toggle {{ s.practice.name }} today">{% icon 'karma' 22 %}</button></form>
+  </div>
+  {% if s.missed_twice %}<p class="note" style="margin-top:0.6rem">Two days quiet. Do the smallest version today: {{ s.practice.smallest_version|default:"two minutes is enough" }}.</p>{% endif %}
+  <div class="bar" aria-hidden="true"><span style="width:{{ s.consistency }}%"></span></div>
+  {% if s.practice.why %}<p class="small muted" style="margin-top:0.5rem">Why: {{ s.practice.why }}</p>{% endif %}
+  <form method="post" action="{% url 'practice_archive' s.practice.pk %}" style="margin-top:0.4rem">{% csrf_token %}<button class="link small" type="submit">Retire this practice</button></form>
+</section>
+{% endfor %}
+{% else %}
+{% include "_empty.html" with empty=empty %}
+{% endif %}
+<h2>Begin a practice</h2>
+<form method="post" class="card glow" novalidate>{% csrf_token %}{% include "core/_fields.html" %}<p style="margin-top:1rem"><button class="primary block" type="submit">Begin</button></p>
+  <p class="help">Tip: attach it to something you already do (after chai, before bed), and define a version so small it is hard to skip.</p></form>
+{% endblock %}

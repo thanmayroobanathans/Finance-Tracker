@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load sanctum pfms %}
+{% block title %}Budget{% endblock %}
+{% block content %}
+<div class="page-head rise"><span class="sa" lang="sa">अर्थ</span><h1>Budget</h1><p class="reflection-line">{{ line }}</p></div>
+<h2>Pay yourself first</h2>
+<form method="get" class="card glow rise" novalidate>{% include "core/_fields.html" with form=plan_form %}<p style="margin-top:1rem"><button class="primary block" type="submit">Plan the month</button></p>
+{% if plan %}<table style="margin-top:0.8rem"><tr><td>Save first</td><td class="r">{{ plan.save|inr }}</td></tr><tr><td>Needs (food, travel, essentials)</td><td class="r">{{ plan.needs|inr }}</td></tr><tr><td>Wants</td><td class="r">{{ plan.wants|inr }}</td></tr></table>
+<p class="help">Savings come off the top. The rest splits into needs and wants at about 65:35. Adjust it to your life; the order is what matters.</p>{% endif %}</form>
+<h2>Limits this month</h2>
+{% if envelopes %}<section class="card">{% for e in envelopes %}<div style="margin-bottom:0.8rem"><div class="row" style="flex-wrap:nowrap"><strong>{{ e.budget.category.name }}</strong><span class="num" style="text-align:right">{{ e.spent|inr }} of {{ e.budget.amount|inr }}</span></div>
+  <div class="bar"><span style="width:{{ e.spent|progress:e.budget.amount }}%;{% if e.over %}background:var(--warn){% endif %}"></span></div>
+  <div class="small {% if e.over %}warn{% else %}muted{% endif %}">{% if e.over %}Over by {{ e.left|inr_abs }}. Notice it and adjust; no shame.{% else %}{{ e.left|inr }} left{% endif %}</div></div>{% endfor %}</section>
+{% else %}<div class="card"><p class="muted small">No limits yet. Set one for the category that leaks most.</p></div>{% endif %}
+<form method="post" class="card" novalidate>{% csrf_token %}{% include "core/_fields.html" with form=env_form %}<p style="margin-top:1rem"><button class="primary" type="submit">Set limit</button></p></form>
+<h2>Where it went</h2>
+<section class="card">{% if spend %}<ul class="list">{% for name, total in spend %}<li><span>{{ name }}</span><span class="amt">{{ total|inr }}</span></li>{% endfor %}</ul>{% else %}<p class="muted small">Nothing spent yet this month.</p>{% endif %}</section>
+{% endblock %}

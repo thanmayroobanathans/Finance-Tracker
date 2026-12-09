@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load sanctum pfms %}
+{% block title %}Insight{% endblock %}
+{% block content %}
+<div class="page-head rise"><h1>Insight</h1><p>Patterns across the last two weeks. Read them as a witness: curious, not critical.</p></div>
+<div class="grid three rise" style="--i:1">
+  <div class="card stat"><div class="label">Focus, 14 days</div><div class="value">{{ total_focus }} min</div><div class="sub">{{ avg_focus }} a day</div></div>
+  <div class="card stat"><div class="label">Tasks finished</div><div class="value">{{ tasks_done }}</div><div class="sub">in 14 days</div></div>
+  <div class="card stat"><div class="label">Reviews</div><div class="value">{{ reflections }}</div><div class="sub">in 30 days</div></div>
+</div>
+<h2>Focused minutes</h2><section class="card">{{ focus_chart }}</section>
+<h2>Tasks finished</h2><section class="card">{{ done_chart }}</section>
+<h2>Mood and energy</h2>
+<section class="card">{% if mood_chart %}{{ mood_chart }}<div class="legend"><span><i style="background:var(--chart-1)"></i>Mood</span><span><i style="background:var(--chart-2)"></i>Energy</span></div>{% else %}<p class="muted small">Two evening reviews are enough to draw this line.</p>{% endif %}</section>
+<h2>Practices</h2>
+{% for s in practices %}<section class="card"><div class="row" style="align-items:center;flex-wrap:nowrap"><div style="flex:1"><h3>{{ s.practice.name }}</h3><div class="small muted">{{ s.consistency }}% over 28 days · {{ s.run }}-day run</div></div>{{ heat|getitem:s.practice.id }}</div></section>{% empty %}<div class="card"><p class="muted small">No practices tracked yet.</p></div>{% endfor %}
+<h2>Academics</h2>
+<section class="card">{% if rows %}<table><tr><th>Course</th><th class="r">Now</th><th class="r">Projected</th><th class="r">Target</th></tr>
+  {% for r in rows %}<tr><td>{{ r.course.name }}</td><td class="r">{% if r.standing.current_percent is None %}—{% else %}{{ r.standing.current_percent|pct0 }}{% endif %}</td><td class="r">{% if r.standing.projected_percent is None %}—{% else %}{{ r.standing.projected_percent|pct0 }}{% endif %}</td><td class="r">{{ r.course.target_percent }}%</td></tr>{% endfor %}</table>
+  {% if gpa is not None %}<p class="small muted">Planning estimate on a 10-point scale: {{ gpa|num1 }}. Real grades are relative.</p>{% endif %}{% else %}<p class="muted small">Add courses and marks to see this.</p>{% endif %}</section>
+<h2>Spending this month</h2>
+<section class="card">{% if spend %}<ul class="list">{% for name, total in spend %}<li><span>{{ name }}</span><span class="amt">{{ total|inr }}</span></li>{% endfor %}</ul>{% else %}<p class="muted small">No spending yet this month.</p>{% endif %}</section>
+{% if pat.total %}<h2>Urge triggers</h2><section class="card"><ul class="list">{% for label, n in pat.by_trigger %}<li><span>{{ label }}</span><span class="amt">{{ n }}</span></li>{% endfor %}</ul><p class="small muted">{{ pat.pause_rate }}% paused or redirected · {{ pat.kept|inr }} held back.</p></section>{% endif %}
+{% endblock %}

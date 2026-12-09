@@ -1,0 +1,27 @@
+{% load static sanctum %}<!doctype html>
+<html lang="en" data-theme="{{ theme|default:'system' }}" class="{% if reduce_motion %}reduce-motion{% endif %}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0b1030">
+  <meta name="description" content="Sanctum: finance, study, focus, practice and reflection in one calm place.">
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <link rel="icon" href="{% static 'img/icon.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'img/icon.svg' %}">
+  <title>{% block title %}Sanctum{% endblock %} · Sanctum</title>
+  <script>try{var h=document.documentElement,t=localStorage.getItem('sanctum.theme');if(t&&h.dataset.theme==='system')h.dataset.theme=t}catch(e){}</script>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/cinema.css' %}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <div class="progress-line" aria-hidden="true"></div>
+  <div class="offline-bar" role="status">Offline: what you have opened still works. New changes will wait.</div>
+  <div class="loader" aria-hidden="true">{% motif 'mandala' %}<p>Steadying the lamp…</p></div>
+  {% block body %}{% endblock %}
+  <script src="{% static 'js/app.js' %}" defer></script>
+  <script src="{% static 'js/cosmos.js' %}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

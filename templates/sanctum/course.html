@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load sanctum pfms %}
+{% block title %}{{ course.name }}{% endblock %}
+{% block content %}
+<div class="page-head rise"><p class="small"><a href="{% url 'vidya' %}">← Courses</a></p><h1>{{ course.name }}</h1>
+  <p class="small">{{ course.code }} · {{ course.credits }} credits · {{ course.get_kind_display }}{% if course.slot %} · slot {{ course.slot }}{% endif %}{% if course.faculty %} · {{ course.faculty }}{% endif %}</p></div>
+
+<section class="card hero glow rise" style="--i:1">
+  <div class="label">Target {{ course.target_percent }}%</div>
+  <div class="big">{% if st.projected_percent is None %}—{% else %}{{ st.projected_percent|pct0 }}{% endif %}</div>
+  <p class="small muted">Projected if the rest goes like your marks so far{% if st.projected_percent is not None %} · tracking {{ band }}{% endif %}. A planning band only: VIT grades are relative.</p>
+  <div class="grid three" style="margin-top:0.8rem">
+    <div class="stat"><div class="label">Earned</div><div class="value">{{ st.earned|num1 }}</div></div>
+    <div class="stat"><div class="label">Marked</div><div class="value">{{ st.graded_weight|floatformat:"-1" }}%</div></div>
+    <div class="stat"><div class="label">Needed on rest</div><div class="value {% if st.reachable is False %}warn{% endif %}">{% if st.needed_percent is None %}—{% else %}{{ st.needed_percent|pct0 }}{% endif %}</div></div>
+  </div>
+  {% if st.reachable is False %}<p class="note" style="margin-top:0.8rem">At this point the target needs more than full marks on what remains. Reset it honestly, then plan the achievable best: that is discernment, not defeat.</p>{% endif %}
+  {% if st.weights_declared < 100 %}<p class="small muted">Weights listed add to {{ st.weights_declared|floatformat:"-1" }}%. The rest is counted as still to come.</p>{% endif %}
+</section>
+
+<h2>Assessments</h2>
+<section class="card">
+  {% if assessments %}
+  <ul class="list">
+    {% for a in assessments %}
+    <li style="flex-wrap:wrap">
+      <div class="what"><strong>{{ a.title }}</strong><div class="meta">{{ a.get_kind_display }} · {{ a.weight|floatformat:"-1" }}%{% if a.due_on %} · {{ a.due_on|date:"j M" }}{% endif %}</div></div>
+      <form method="post" action="{% url 'assessment_score' a.pk %}" class="inline-form" style="width:auto">{% csrf_token %}
+        <input name="scored" inputmode="decimal" value="{% if a.scored is not None %}{{ a.scored|floatformat:"-2" }}{% endif %}" placeholder="— / {{ a.max_marks|floatformat:"-1" }}" style="width:5.5rem;min-height:38px" aria-label="Marks for {{ a.title }}">
+        <button class="small" type="submit">Save</button></form>
+      <form method="post" action="{% url 'assessment_delete' a.pk %}" class="inline">{% csrf_token %}<button class="link small" type="submit" aria-label="Delete {{ a.title }}">✕</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted small">None yet. Add the CATs, assignments and FAT with their weights.</p>{% endif %}
+  <details><summary>Add an assessment</summary>
+    <form method="post" action="{% url 'assessment_add' course.pk %}">{% csrf_token %}{% include "core/_fields.html" with form=a_form %}<p style="margin-top:0.8rem"><button class="primary" type="submit">Add</button></p></form></details>
+</section>
+
+<h2>Topics to revise</h2>
+<section class="card">
+  {% if topics %}
+  <ul class="list">
+    {% for t in topics %}
+    <li style="flex-wrap:wrap"><div class="what"><strong>{{ t.title }}</strong>
+      <div class="meta"><span class="dots" aria-label="Confidence {{ t.confidence }} of 5">{% for _ in "12345" %}<i class="{% if forloop.counter <= t.confidence %}on{% endif %}"></i>{% endfor %}</span>
+      · {% if t.next_review_on <= today %}due now{% else %}next {{ t.next_review_on|date:"j M" }}{% endif %}</div></div>
+      <form method="post" action="{% url 'topic_review' t.pk %}" class="row tight">{% csrf_token %}
+        <button class="small" name="recalled" value="1" type="submit">Recalled</button><button class="small" name="recalled" value="0" type="submit">Shaky</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted small">List this course's units. Each recall pushes the next review further out (1, 3, 7, 14, 30, 60 days); a shaky one comes back tomorrow.</p>{% endif %}
+  <details><summary>Add topics</summary>
+    <form method="post" action="{% url 'topic_add' course.pk %}">{% csrf_token %}<label for="id_t-title">One topic per line</label><textarea id="id_t-title" name="t-title" rows="4"></textarea><p style="margin-top:0.8rem"><button class="primary" type="submit">Add topics</button></p></form></details>
+</section>
+<div class="actions"><a class="btn" href="{% url 'course_edit' course.pk %}">Edit course</a>
+  <form method="post" action="{% url 'course_archive' course.pk %}">{% csrf_token %}<button class="danger" type="submit">Archive</button></form></div>
+{% endblock %}
