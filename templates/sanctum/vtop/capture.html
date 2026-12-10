@@ -21,6 +21,13 @@
   <div data-phase="loading" hidden><p class="eyebrow">Opening VTOP</p><h3 class="vt-msg">Getting VTOP's sign-in page…</h3>
     <div class="bar"><span class="vt-indet" style="width:35%"></span></div></div>
 
+  <div data-phase="blocked" hidden>
+    <p class="eyebrow">VTOP · Vellore</p><h3>Sanctum could not open VTOP's sign-in</h3>
+    <p class="small vt-block-msg" style="color:var(--text)"></p>
+    <div class="actions"><button class="btn primary" type="button" id="vt-retry">Try again</button>
+      <button class="btn" type="button" id="vt-other">Use another way</button></div>
+  </div>
+
   <form data-phase="login" id="vt-login" hidden autocomplete="on" novalidate>
     <p class="eyebrow">VTOP · Vellore</p>
     <label for="vt-user">VTOP username</label>

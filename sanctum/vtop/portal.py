@@ -54,6 +54,10 @@ def pages() -> list[dict]:
     return custom if custom else DEFAULT_PAGES
 
 
+CHALLENGE_MSG = ("VTOP is asking for Google's \"I'm not a robot\" check right now. That check only works on VTOP's own website, "
+                 "so Sanctum cannot sign in for you. Use one of the other ways below.")
+
+
 class PortalError(Exception):
     """Something the student should read. ``kind`` lets the page react (e.g. show a fresh CAPTCHA)."""
 
@@ -245,20 +249,25 @@ class Portal:
             r = self._req("GET", "login", "login-page", referer=r.url)
             doc = Doc(r.text)
             self.diag.append(describe("login-page", r.status_code, urlparse(r.url).path, doc))
-        if RECAPTCHA_RE.search(r.text):
-            raise PortalError("VTOP is currently using a Google-style challenge that only works on VTOP's own page. "
-                              "Use the capture bookmark or paste instead.", "challenge", self.diag)
+        challenge = bool(RECAPTCHA_RE.search(r.text))
         form = doc.login_form()
         if form is None:
+            if challenge:
+                raise PortalError(CHALLENGE_MSG, "challenge", self.diag)
             raise PortalError("Could not find VTOP's login form. VTOP may have changed; copy the report below and send it.", "layout", self.diag)
         names = [(n, t) for n, t, _, _ in form.inputs]
         user_field = next((n for n, t in names if t in ("text", "email") and "captcha" not in n.lower()), "")
         pass_field = next((n for n, t in names if t == "password"), "")
-        cap_field = next((n for n, t in names if "captcha" in n.lower()), "")
+        cap_field = next((n for n, t in names if "captcha" in n.lower() and "recaptcha" not in n.lower() and t != "hidden"), "")
         hidden = {n: v for n, t, v, _ in form.inputs if t == "hidden"}
         if not user_field or not pass_field:
             raise PortalError("VTOP's login form has an unexpected shape. Copy the report below and send it.", "layout", self.diag)
         image = self._captcha_image(form, doc, r.url) if cap_field else ""
+        if challenge and not (cap_field and image):
+            # Only a Google-style challenge is on offer: it is bound to VTOP's own site and cannot be relayed or bypassed.
+            raise PortalError(CHALLENGE_MSG, "challenge", self.diag)
+        if challenge:
+            self.diag[-1]["note"] = "challenge script present, picture CAPTCHA also offered: using the picture"
         if cap_field and not image:
             raise PortalError("VTOP's CAPTCHA picture could not be read. Tap 'New CAPTCHA' to try again.", "captcha", self.diag)
         self.state.update({"form": {"action": urljoin(r.url, form.action or "login"), "user": user_field, "password": pass_field,
@@ -266,7 +275,7 @@ class Portal:
         return {"captcha": image, "needs_captcha": bool(cap_field)}
 
     def _captcha_image(self, form: Form, doc: Doc, page_url: str) -> str:
-        imgs = form.imgs or doc.imgs
+        imgs = [i for i in (form.imgs or doc.imgs) if i[0].strip()]   # an <img> without a src is not a picture
         pick = next((i for i in imgs if i[0].startswith("data:image")), None) \
             or next((i for i in imgs if "captcha" in " ".join(i).lower()), None)
         if not pick:
