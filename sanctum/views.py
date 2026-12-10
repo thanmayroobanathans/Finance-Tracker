@@ -7,6 +7,7 @@ import functools
 import json
 from decimal import Decimal, InvalidOperation
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError
@@ -65,7 +66,7 @@ def welcome(request):
     from core.models import User
     return render(request, "sanctum/welcome.html", {
         "slides": wisdom.ONBOARDING, "line": wisdom.PHILOSOPHY_LINE,
-        "first_run": not User.objects.exists(),
+        "first_run": not User.objects.exists(), "signup_open": settings.SIGNUP_MODE != "closed",
     })
 
 

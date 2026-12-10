@@ -32,9 +32,10 @@
     <button id="next" class="btn primary" type="button">Continue</button>
     <div id="enter-actions" class="row tight" hidden>
       {% if first_run %}
-      <a class="btn primary" href="{% url 'setup_owner' %}">Begin</a>
+      <a class="btn primary" href="{% url 'signup' %}">Begin</a>
       {% else %}
-      <a class="btn primary" href="{% url 'login' %}">Enter</a>
+      {% if signup_open %}<a class="btn primary" href="{% url 'signup' %}">Create account</a>{% endif %}
+      <a class="btn {% if not signup_open %}primary{% endif %}" href="{% url 'login' %}">Sign in</a>
       {% endif %}
     </div>
   </div>

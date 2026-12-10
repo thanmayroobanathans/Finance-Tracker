@@ -150,5 +150,16 @@ if ON_VERCEL and not DEBUG:
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 365
 
 # Origins of the official VTOP portal that the in-browser capture may send data from (comma-separated).
+# Sign-up: "open" (anyone may create an account; each account's data is separate) or "closed" (only the
+# first account on a fresh install). PFMS_SIGNUP_CODE, if set, must be entered to sign up (an invite code).
+SIGNUP_MODE = env("PFMS_SIGNUP", "open").strip().lower()
+SIGNUP_CODE = env("PFMS_SIGNUP_CODE", "").strip()
+SIGNUP_PER_HOUR = int(env("PFMS_SIGNUP_PER_HOUR", "30"))  # site-wide cap; works on serverless (counted in the database)
+
+# Account recovery without email: set PFMS_RECOVERY_CODE (16+ characters) in the host's environment to unlock
+# /recover/, which shows usernames and sets a new password. Only someone who controls the hosting can set it.
+RECOVERY_CODE = env("PFMS_RECOVERY_CODE", "").strip()
+RECOVERY_MIN_LENGTH = 16
+
 VTOP_ORIGINS = [o.strip() for o in env("PFMS_VTOP_ORIGINS", "https://vtop.vit.ac.in").split(",") if o.strip()]
 VTOP_LOGIN_URL = env("PFMS_VTOP_URL", "https://vtop.vit.ac.in/vtop/")

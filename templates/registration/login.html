@@ -6,7 +6,7 @@
 <p class="eyebrow" style="text-align:center">आश्रय · Sanctuary</p>
 <h1>Welcome back</h1>
 <p class="lead small">Return to the work that is yours.</p>
-{% if needs_setup %}<p class="card">New install: <a href="{% url 'setup_owner' %}">create your account</a> first.</p>{% endif %}
+{% if needs_setup %}<p class="card">New install: <a href="{% url 'signup' %}">create your account</a> first.</p>{% endif %}
 <form method="post" class="card glow">
   {% csrf_token %}
   {% if form.non_field_errors %}<ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
@@ -17,5 +17,7 @@
   <input type="hidden" name="next" value="{{ next }}">
   <p style="margin-top:1.1rem"><button class="primary block" type="submit">Enter</button></p>
 </form>
+<p class="small" style="text-align:center"><a href="{% url 'recover' %}">Forgot your username or password?</a></p>
+{% if signup_state == "open" %}<p class="small" style="text-align:center">New here? <a href="{% url 'signup' %}">Create an account</a></p>{% endif %}
 <p class="muted small" style="text-align:center">Passwords are stored only as Argon2 hashes. <a href="{% url 'welcome' %}">The philosophy</a></p>
 {% endblock %}

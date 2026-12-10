@@ -1,0 +1,22 @@
+{% extends "base_bare.html" %}
+{% load sanctum %}
+{% block title %}Create your account{% endblock %}
+{% block content %}
+<div class="brand" style="display:flex">{% motif 'knot' 'mark' %}Sanctum</div>
+<p class="eyebrow" style="text-align:center">आरम्भ · Beginning</p>
+{% if state == "closed" %}
+<h1>Sign-up is closed here</h1>
+<p class="lead small">The person who runs this Sanctum has not opened it to new accounts. If you already have one, sign in.</p>
+<p style="margin-top:1.1rem"><a class="btn primary block" href="{% url 'login' %}">Sign in</a></p>
+{% else %}
+<h1>Create your account</h1>
+<p class="lead small">{% if state == "owner" %}This is a fresh install: the first account also administers it.{% else %}Your records are yours alone; no other account can see them.{% endif %}</p>
+<form method="post" class="card glow" novalidate>
+  {% csrf_token %}
+  {% include "core/_fields.html" %}
+  <p style="margin-top:1.1rem"><button class="primary block" type="submit">Create account</button></p>
+</form>
+<p class="muted small" style="text-align:center">Already have an account? <a href="{% url 'login' %}">Sign in</a></p>
+<p class="muted small" style="text-align:center">Passwords are stored only as Argon2 hashes. No email needed; there is no recovery, so keep your password safe.</p>
+{% endif %}
+{% endblock %}

@@ -180,8 +180,14 @@ You need a laptop for the first steps.
 4. **Add the database.** In the project, go to Storage → Create Database → **Neon** (free plan). Choose an Asia region (Singapore or Mumbai) and connect it to the `pfms` project for Production and Preview.
    This sets `DATABASE_URL` for you.
 5. **Redeploy** from Deployments → ⋯ → Redeploy. The build log should end with "Database is up to date."
-6. **Claim your account right away.** Open `https://<your-project>.vercel.app/setup/` and create your username and a strong password (10+ characters).
-   The setup page works only once. After the first account exists it closes for good, so do this straight after the deploy.
+6. **Create your account right away.** Open `https://<your-project>.vercel.app/signup/` (or tap **Begin** at the end of the welcome
+   screens) and choose a username and a strong password (10+ characters). The first account on an install also administers it, so do this straight after the deploy.
+   **Sign-up for others:** by default anyone with the link can create their own account, and each account's data is completely separate.
+   Set `PFMS_SIGNUP=closed` to stop new accounts, or `PFMS_SIGNUP_CODE=<something>` to require an invite code.
+   At most `PFMS_SIGNUP_PER_HOUR` accounts (30 by default) can be created per hour across the site.
+   **Forgot your username or password?** There is no email, so recovery is unlocked from Vercel: add `PFMS_RECOVERY_CODE`
+   (a secret phrase of 16+ characters), redeploy, open `/recover/`, enter the phrase, pick your username and set a new password.
+   Then delete the variable and redeploy so the page locks again. On a laptop, `python manage.py changepassword <username>` also works.
 7. On your phone, open the site and use "Add to Home screen".
 
 Every later push to the GitHub repo redeploys automatically and runs any new migrations.

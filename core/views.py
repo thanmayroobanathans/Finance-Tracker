@@ -1,9 +1,12 @@
 """Phone-first screens. Every write goes through core.ledger."""
 from __future__ import annotations
 
+import datetime as dt
 import functools
 from decimal import Decimal
 
+from django import forms as djforms
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.views import LoginView
@@ -429,42 +432,159 @@ def settings_view(request):
     return render(request, "sanctum/settings.html", {"form": form, "principles": wisdom.PRINCIPLES})
 
 
-# --------------------------------------------------------------------------- first-run owner account
-class OwnerCreationForm(UserCreationForm):
+# --------------------------------------------------------------------------- sign-up
+class SignupForm(UserCreationForm):
+    code = djforms.CharField(label="Invite code", required=False, strip=True,
+                           widget=djforms.TextInput(attrs={"autocomplete": "off", "autocapitalize": "none"}))
+
     class Meta(UserCreationForm.Meta):
         model = m.User
         fields = ("username",)
 
+    def __init__(self, *args, need_code=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.need_code = need_code
+        if not need_code:
+            del self.fields["code"]
+        else:
+            self.fields["code"].required = True
+        self.fields["username"].help_text = "Letters, digits and @ . + - _ only. You sign in with this."
+        self.fields["username"].widget.attrs.update({"autocomplete": "username", "autocapitalize": "none", "autofocus": True})
+        for name in ("password1", "password2"):
+            self.fields[name].widget.attrs["autocomplete"] = "new-password"
+        self.fields["password1"].help_text = "At least 10 characters, not a common password."
 
-def setup_owner(request):
-    """Create the first account on a fresh install. Closed for good once any account exists."""
-    if m.User.objects.exists():
-        return redirect("login")
-    if request.method == "POST":
-        form = OwnerCreationForm(request.POST)
-        if form.is_valid():
+    def clean_code(self):
+        import hmac
+        code = self.cleaned_data.get("code", "")
+        if self.need_code and not hmac.compare_digest(code.encode(), settings.SIGNUP_CODE.encode()):
+            raise djforms.ValidationError("That invite code is not right.")
+        return code
+
+
+def signup_state():
+    """'owner' on a fresh install, otherwise 'open' or 'closed'."""
+    if not m.User.objects.exists():
+        return "owner"
+    return "open" if settings.SIGNUP_MODE != "closed" else "closed"
+
+
+def signup(request):
+    if request.user.is_authenticated:
+        return redirect("sanctuary")
+    state = signup_state()
+    need_code = bool(settings.SIGNUP_CODE) and state == "open"
+    form = None
+    if state != "closed":
+        form = SignupForm(request.POST or None, need_code=need_code)
+        if request.method == "POST" and form.is_valid():
+            since = timezone.now() - dt.timedelta(hours=1)
             with db_transaction.atomic():
                 with connection.cursor() as cur:
-                    cur.execute("SELECT pg_advisory_xact_lock(7231)")  # two people cannot both claim it
-                if m.User.objects.exists():
-                    return redirect("login")
-                user = form.save(commit=False)
-                user.is_staff = user.is_superuser = True
-                user.save()
-                provision_user(user)
-            login(request, user)
-            messages.success(request, "Your account is ready. This setup page is now closed.")
+                    cur.execute("SELECT pg_advisory_xact_lock(7231)")  # serialise sign-ups: one owner, a fair cap
+                first = not m.User.objects.exists()
+                if not first and settings.SIGNUP_MODE == "closed":
+                    return redirect("signup")
+                if not first and m.User.objects.filter(date_joined__gte=since).count() >= settings.SIGNUP_PER_HOUR:
+                    form.add_error(None, "Many accounts were created in the last hour. Please try again a little later.")
+                else:
+                    user = form.save(commit=False)
+                    user.is_staff = user.is_superuser = first   # only the first account on an install administers it
+                    user.save()
+                    provision_user(user)
+            if form.errors:
+                return render(request, "registration/signup.html", {"form": form, "state": state}, status=429)
+            login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+            messages.success(request, "Your account is ready." + (" As the first account, you also administer this install." if first else ""))
             return redirect("begin")
-    else:
-        form = OwnerCreationForm()
-    return render(request, "core/form_page.html", {
-        "form": form, "title": "Create your account", "submit": "Create account",
-        "intro": "This page works once, on a fresh install. After this account exists, it closes for good.",
-    })
+    return render(request, "registration/signup.html", {"form": form, "state": state}, status=403 if state == "closed" else 200)
+
+
+def setup_owner(request):
+    """Old first-run address; sign-up now covers it."""
+    return redirect("signup")
+
+
+# --------------------------------------------------------------------------- recovery (no email)
+RECOVERY_WINDOW = dt.timedelta(minutes=15)
+
+
+def recovery_enabled():
+    return len(settings.RECOVERY_CODE) >= settings.RECOVERY_MIN_LENGTH
+
+
+class RecoveryCodeForm(djforms.Form):
+    code = djforms.CharField(label="Recovery code", strip=True,
+                             widget=djforms.PasswordInput(attrs={"autocomplete": "off", "autofocus": True}))
+
+    def clean_code(self):
+        import hmac
+        code = self.cleaned_data["code"]
+        if not hmac.compare_digest(code.encode(), settings.RECOVERY_CODE.encode()):
+            raise djforms.ValidationError("That code does not match PFMS_RECOVERY_CODE.")
+        return code
+
+
+class RecoveryResetForm(djforms.Form):
+    user = djforms.ModelChoiceField(label="Your username", queryset=m.User.objects.none(), empty_label=None)
+    password1 = djforms.CharField(label="New password", strip=False,
+                                  widget=djforms.PasswordInput(attrs={"autocomplete": "new-password"}),
+                                  help_text="At least 10 characters, not a common password.")
+    password2 = djforms.CharField(label="New password again", strip=False,
+                                  widget=djforms.PasswordInput(attrs={"autocomplete": "new-password"}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["user"].queryset = m.User.objects.order_by("date_joined")
+        self.fields["user"].label_from_instance = lambda u: f"{u.username} (created {timezone.localtime(u.date_joined):%d %b %Y})"
+
+    def clean(self):
+        from django.contrib.auth.password_validation import validate_password
+        data = super().clean()
+        p1, p2 = data.get("password1"), data.get("password2")
+        if p1 and p2 and p1 != p2:
+            self.add_error("password2", "The two passwords differ.")
+        elif p1 and data.get("user"):
+            try:
+                validate_password(p1, data["user"])
+            except djforms.ValidationError as exc:
+                self.add_error("password1", exc)
+        return data
+
+
+def recover(request):
+    """Forgotten username or password. Locked unless the host sets PFMS_RECOVERY_CODE."""
+    ctx = {"enabled": recovery_enabled(), "too_short": 0 < len(settings.RECOVERY_CODE) < settings.RECOVERY_MIN_LENGTH}
+    if not ctx["enabled"]:
+        return render(request, "registration/recover.html", ctx)
+    ok_at = request.session.get("recovery_ok_at")
+    unlocked = ok_at is not None and timezone.now().timestamp() - ok_at < RECOVERY_WINDOW.total_seconds()
+    if not unlocked:
+        form = RecoveryCodeForm(request.POST or None)
+        if request.method == "POST":
+            if form.is_valid():
+                request.session.cycle_key()
+                request.session["recovery_ok_at"] = timezone.now().timestamp()
+                return redirect("recover")
+            import time
+            time.sleep(1)   # slows guessing; the code itself should be long and random
+        return render(request, "registration/recover.html", {**ctx, "form": form, "step": "code"})
+    form = RecoveryResetForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.cleaned_data["user"]
+        user.set_password(form.cleaned_data["password1"])   # signs out every other session of this account
+        user.save(update_fields=["password"])
+        request.session.pop("recovery_ok_at", None)
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        messages.success(request, f"Signed in as {user.username}. Now remove PFMS_RECOVERY_CODE in Vercel and redeploy, "
+                                  "so this page locks again.")
+        return redirect("sanctuary")
+    return render(request, "registration/recover.html", {**ctx, "form": form, "step": "reset"})
 
 
 class PFMSLoginView(LoginView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["needs_setup"] = not m.User.objects.exists()
+        context["signup_state"] = signup_state()
         return context
