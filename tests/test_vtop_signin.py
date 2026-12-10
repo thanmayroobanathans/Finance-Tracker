@@ -68,6 +68,8 @@ class FakeVTOP:
             assert data.get("_csrf") == "c1-secret"
             if FakeVTOP.mode == "recaptcha":
                 return Resp(url, LOGIN_PAGE.format(img="", msg="") + '<div class="g-recaptcha" data-sitekey="x"></div>')
+            if FakeVTOP.mode == "both":
+                return Resp(url, LOGIN_PAGE.format(img=PNG, msg="") + '<script src="https://www.google.com/recaptcha/api.js"></script>')
             if FakeVTOP.mode == "odd":
                 return Resp(url, "<p>Maintenance notice</p>")
             return Resp(url, LOGIN_PAGE.format(img=PNG, msg=""))
@@ -207,8 +209,15 @@ def test_session_expiring_mid_sync_stops_honestly(client, linked):
 def test_recaptcha_is_not_relayed_or_bypassed(client, linked):
     FakeVTOP.mode = "recaptcha"
     r = client.post(reverse("vtop_signin_start"))
-    assert r.status_code == 422 and r.json()["kind"] == "challenge"
+    assert r.status_code == 422 and r.json()["kind"] == "challenge" and "not a robot" in r.json()["error"]
     assert not any(p == "/vtop/login" and m == "POST" for m, p, _ in FakeVTOP.received)
+
+
+def test_picture_captcha_is_used_when_offered_alongside_a_challenge_script(client, linked):
+    FakeVTOP.mode = "both"
+    s = start(client)
+    assert s["ok"] and s["captcha"] == PNG
+    assert login(client)[1]["ok"]
 
 
 def test_vtop_down(client, linked):

@@ -26,8 +26,8 @@
     phase('loading'); report('');
     $('.vt-msg').textContent = 'Getting VTOP’s sign-in page…';
     post(root.dataset.start).then(function (r) {
+      if (!r.ok) { blocked(r); return; }
       phase('login');
-      if (!r.ok) { showError(r.error); report(r.report); $('#vt-cap-wrap').hidden = true; return; }
       showError('');
       $('#vt-cap-wrap').hidden = !r.needs_captcha;
       if (r.needs_captcha) { $('#vt-cap-img').src = r.captcha; $('#vt-cap').value = ''; }
@@ -47,17 +47,23 @@
       $('#vt-pass').value = r.ok ? '' : $('#vt-pass').value;
       if (!r.ok) {
         showError(r.error); report(r.report);
-        if (r.kind === 'credentials' || r.kind === 'captcha' || r.kind === 'expired') { $('#vt-pass').value = r.kind === 'credentials' ? '' : $('#vt-pass').value; refreshCaptcha(); }
+        if (r.kind === 'credentials' || r.kind === 'captcha' || r.kind === 'expired') { if (r.kind === 'credentials') $('#vt-pass').value = ''; refreshCaptcha(); }
         return;
       }
       sync(r.pages);
     });
   }
 
+  function blocked(r) {
+    phase('blocked');
+    $('.vt-block-msg').textContent = r.error || 'VTOP did not answer as expected.';
+    report(r.report);
+  }
+
   function refreshCaptcha() {
     post(root.dataset.start).then(function (r) {
       if (r.ok && r.needs_captcha) { $('#vt-cap-img').src = r.captcha; $('#vt-cap').value = ''; $('#vt-cap').focus(); }
-      else if (!r.ok) { showError(r.error); report(r.report); }
+      else if (!r.ok) { blocked(r); }
     });
   }
 
@@ -111,6 +117,10 @@
 
   $('#vt-open').addEventListener('click', open);
   $('#vt-again').addEventListener('click', open);
+  $('#vt-retry').addEventListener('click', open);
+  $('#vt-other').addEventListener('click', function () {
+    var d = document.querySelector('.vt-other'); d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('#vt-cap-new').addEventListener('click', refreshCaptcha);
   $('#vt-login').addEventListener('submit', signIn);
   $('#vt-cancel').addEventListener('click', function () { cancelled = true; });
