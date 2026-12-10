@@ -48,6 +48,9 @@
 python manage.py vtop_pull --user {{ username }}</pre>
   <p class="help">Run it from the project folder with the same database settings as this site (for the hosted site, set <code>DATABASE_URL</code> in Termux).
     Your VTOP password is read privately with getpass and never written down. If VTOP shows Google's "I'm not a robot" check, it stops and asks you to use paste instead — that check cannot be answered off VTOP's own page.</p>
+  <p class="help" style="margin-top:.6rem"><strong>Remember your login on this device</strong> — like VITals. Add <code>--save</code> once and your VTOP username and
+    password are stored on <em>your</em> device only, encrypted with AES-256 under a passphrase you choose; later syncs ask just for that passphrase and the CAPTCHA.
+    Nothing is sent to Sanctum's server. Run <code>python manage.py vtop_pull --forget</code> to erase the saved login.</p>
 
   <h3 style="margin-top:1.4rem">Companion browser <span class="small muted">computer with Chromium</span></h3>
   <p class="small muted">Opens VTOP in a visible window; you log in yourself, then it reads each page you open.</p>
