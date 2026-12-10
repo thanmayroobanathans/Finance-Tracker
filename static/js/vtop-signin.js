@@ -56,8 +56,13 @@
 
   function blocked(r) {
     phase('blocked');
+    var challenge = r.kind === 'challenge';
+    $('.vt-block-head').textContent = challenge ? 'VTOP wants its Google check' : 'Sanctum could not open VTOP’s sign-in';
     $('.vt-block-msg').textContent = r.error || 'VTOP did not answer as expected.';
+    // On reCAPTCHA, signing in again only hits the same check, so paste is the real way forward.
+    $('#vt-retry').hidden = challenge;
     report(r.report);
+    if (challenge) { var d = document.querySelector('.vt-other'); if (d) d.open = true; }
   }
 
   function refreshCaptcha() {

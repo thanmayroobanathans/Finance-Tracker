@@ -22,10 +22,10 @@
     <div class="bar"><span class="vt-indet" style="width:35%"></span></div></div>
 
   <div data-phase="blocked" hidden>
-    <p class="eyebrow">VTOP · Vellore</p><h3>Sanctum could not open VTOP's sign-in</h3>
+    <p class="eyebrow">VTOP · Vellore</p><h3 class="vt-block-head">Sanctum could not open VTOP's sign-in</h3>
     <p class="small vt-block-msg" style="color:var(--text)"></p>
-    <div class="actions"><button class="btn primary" type="button" id="vt-retry">Try again</button>
-      <button class="btn" type="button" id="vt-other">Use another way</button></div>
+    <div class="actions"><button class="btn primary" type="button" id="vt-other">Bring data in by paste</button>
+      <button class="btn" type="button" id="vt-retry">Try sign-in again</button></div>
   </div>
 
   <form data-phase="login" id="vt-login" hidden autocomplete="on" novalidate>
@@ -72,7 +72,13 @@
   <summary><strong>Other ways to sync</strong> <span class="small muted">if VTOP's sign-in does not work from here</span></summary>
 
   <h3 style="margin-top:1rem">Paste or upload</h3>
-  <p class="small muted">Log in at <a href="{{ vtop_url }}" target="_blank" rel="noopener">VTOP</a>, select a table, copy, and paste it here.</p>
+  <p class="small muted">This always works, even when VTOP asks for its Google check. On a phone or tablet it is the surest way.</p>
+  <ol class="small vt-steps" style="color:var(--text)">
+    <li><a href="{{ vtop_url }}" target="_blank" rel="noopener">Open VTOP</a> in another tab and sign in there as usual.</li>
+    <li>Open the page you want — <strong>Time Table</strong>, <strong>Attendance</strong>, <strong>Marks</strong>, <strong>Exam Schedule</strong> or <strong>Grades</strong>.</li>
+    <li>Select the table, copy it, come back and paste below. Or save the page (⋮ → Share/Save) and upload the file.</li>
+    <li>Repeat for each page. Sanctum recognises which is which.</li>
+  </ol>
   <form method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
     <label for="v-text">Paste a table</label>
