@@ -112,3 +112,70 @@ def test_vercel_build_without_secret_key_or_database():
         result = subprocess.run([sys.executable, "manage.py", *args], cwd=root, env=env,
                                 capture_output=True, text=True, timeout=120)
         assert result.returncode == 0, result.stderr
+
+
+CODE = "a-long-recovery-phrase-42"
+
+
+@pytest.mark.django_db
+def test_recovery_locked_until_the_host_sets_a_code(client, settings):
+    _signup(client, "me")
+    client.logout()
+    assert "Forgot your username or password?" in client.get(reverse("login")).content.decode()
+    settings.RECOVERY_CODE = ""
+    html = client.get(reverse("recover")).content.decode()
+    assert "PFMS_RECOVERY_CODE" in html and "me (created" not in html
+    settings.RECOVERY_CODE = "short"
+    assert "shorter than 16" in client.get(reverse("recover")).content.decode()
+    r = client.post(reverse("recover"), {"user": "1", "password1": "x" * 12, "password2": "x" * 12})
+    assert r.status_code == 200 and "me (created" not in r.content.decode()
+
+
+@pytest.mark.django_db
+def test_recovery_wrong_code_reveals_nothing(client, settings):
+    _signup(client, "me")
+    client.logout()
+    settings.RECOVERY_CODE = CODE
+    r = client.post(reverse("recover"), {"code": "a-long-recovery-phrase-43"})
+    html = r.content.decode()
+    assert "does not match" in html and "me (created" not in html
+    owner = m.User.objects.get(username="me")
+    r = client.post(reverse("recover"), {"user": owner.pk, "password1": "brand-new-password-9", "password2": "brand-new-password-9"})
+    owner.refresh_from_db()
+    assert owner.check_password("a-long-owner-password-1")
+
+
+@pytest.mark.django_db
+def test_recovery_shows_usernames_and_resets_password(client, settings):
+    _signup(client, "me")
+    client.logout()
+    settings.RECOVERY_CODE = CODE
+    assert client.post(reverse("recover"), {"code": CODE})["Location"] == reverse("recover")
+    html = client.get(reverse("recover")).content.decode()
+    assert "me (created" in html
+    owner = m.User.objects.get(username="me")
+    r = client.post(reverse("recover"), {"user": owner.pk, "password1": "short", "password2": "short"})
+    assert "too short" in r.content.decode()
+    r = client.post(reverse("recover"), {"user": owner.pk, "password1": "brand-new-password-9", "password2": "brand-new-password-9"})
+    assert r["Location"] == reverse("sanctuary")
+    owner.refresh_from_db()
+    assert owner.check_password("brand-new-password-9") and not owner.check_password("a-long-owner-password-1")
+    client.logout()
+    assert client.login(username="me", password="brand-new-password-9")
+    client.logout()
+    # unlocking does not carry over: a fresh visit asks for the code again
+    assert "Recovery code" in client.get(reverse("recover")).content.decode()
+
+
+@pytest.mark.django_db
+def test_recovery_unlock_expires(client, settings):
+    import datetime as dt
+    from django.utils import timezone
+    _signup(client, "me")
+    client.logout()
+    settings.RECOVERY_CODE = CODE
+    client.post(reverse("recover"), {"code": CODE})
+    s = client.session
+    s["recovery_ok_at"] = (timezone.now() - dt.timedelta(minutes=16)).timestamp()
+    s.save()
+    assert "Recovery code" in client.get(reverse("recover")).content.decode()

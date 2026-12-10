@@ -505,6 +505,83 @@ def setup_owner(request):
     return redirect("signup")
 
 
+# --------------------------------------------------------------------------- recovery (no email)
+RECOVERY_WINDOW = dt.timedelta(minutes=15)
+
+
+def recovery_enabled():
+    return len(settings.RECOVERY_CODE) >= settings.RECOVERY_MIN_LENGTH
+
+
+class RecoveryCodeForm(djforms.Form):
+    code = djforms.CharField(label="Recovery code", strip=True,
+                             widget=djforms.PasswordInput(attrs={"autocomplete": "off", "autofocus": True}))
+
+    def clean_code(self):
+        import hmac
+        code = self.cleaned_data["code"]
+        if not hmac.compare_digest(code.encode(), settings.RECOVERY_CODE.encode()):
+            raise djforms.ValidationError("That code does not match PFMS_RECOVERY_CODE.")
+        return code
+
+
+class RecoveryResetForm(djforms.Form):
+    user = djforms.ModelChoiceField(label="Your username", queryset=m.User.objects.none(), empty_label=None)
+    password1 = djforms.CharField(label="New password", strip=False,
+                                  widget=djforms.PasswordInput(attrs={"autocomplete": "new-password"}),
+                                  help_text="At least 10 characters, not a common password.")
+    password2 = djforms.CharField(label="New password again", strip=False,
+                                  widget=djforms.PasswordInput(attrs={"autocomplete": "new-password"}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["user"].queryset = m.User.objects.order_by("date_joined")
+        self.fields["user"].label_from_instance = lambda u: f"{u.username} (created {timezone.localtime(u.date_joined):%d %b %Y})"
+
+    def clean(self):
+        from django.contrib.auth.password_validation import validate_password
+        data = super().clean()
+        p1, p2 = data.get("password1"), data.get("password2")
+        if p1 and p2 and p1 != p2:
+            self.add_error("password2", "The two passwords differ.")
+        elif p1 and data.get("user"):
+            try:
+                validate_password(p1, data["user"])
+            except djforms.ValidationError as exc:
+                self.add_error("password1", exc)
+        return data
+
+
+def recover(request):
+    """Forgotten username or password. Locked unless the host sets PFMS_RECOVERY_CODE."""
+    ctx = {"enabled": recovery_enabled(), "too_short": 0 < len(settings.RECOVERY_CODE) < settings.RECOVERY_MIN_LENGTH}
+    if not ctx["enabled"]:
+        return render(request, "registration/recover.html", ctx)
+    ok_at = request.session.get("recovery_ok_at")
+    unlocked = ok_at is not None and timezone.now().timestamp() - ok_at < RECOVERY_WINDOW.total_seconds()
+    if not unlocked:
+        form = RecoveryCodeForm(request.POST or None)
+        if request.method == "POST":
+            if form.is_valid():
+                request.session.cycle_key()
+                request.session["recovery_ok_at"] = timezone.now().timestamp()
+                return redirect("recover")
+            import time
+            time.sleep(1)   # slows guessing; the code itself should be long and random
+        return render(request, "registration/recover.html", {**ctx, "form": form, "step": "code"})
+    form = RecoveryResetForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.cleaned_data["user"]
+        user.set_password(form.cleaned_data["password1"])   # signs out every other session of this account
+        user.save(update_fields=["password"])
+        request.session.pop("recovery_ok_at", None)
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        messages.success(request, f"Signed in as {user.username}. Now remove PFMS_RECOVERY_CODE in Vercel and redeploy, "
+                                  "so this page locks again.")
+        return redirect("sanctuary")
+    return render(request, "registration/recover.html", {**ctx, "form": form, "step": "reset"})
+
+
 class PFMSLoginView(LoginView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

@@ -87,6 +87,7 @@ urlpatterns = [
     path("habits/<int:pk>/stop/", views.habit_stop, name="habit_stop"),
     path("settings/", views.settings_view, name="settings"),
     path("signup/", views.signup, name="signup"),
+    path("recover/", views.recover, name="recover"),
     path("setup/", views.setup_owner, name="setup_owner"),
     path("login/", views.PFMSLoginView.as_view(), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
