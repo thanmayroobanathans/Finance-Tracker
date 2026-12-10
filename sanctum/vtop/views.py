@@ -1,4 +1,5 @@
-"""VTOP screens. Sanctum never contacts VTOP from the server and never receives a VTOP password or cookie."""
+"""VTOP screens. VTOP is contacted from the server only during a sign-in the student starts (see portal.py);
+the password is used once and never stored."""
 from __future__ import annotations
 
 import json
@@ -75,7 +76,7 @@ def connect(request):
         else:
             link.scopes = scopes
             link.save(update_fields=["scopes"])
-        messages.success(request, "Connected in capture mode. Now open VTOP and bring your data across.")
+        messages.success(request, "Connected. Now sign in to VTOP to bring your data across.")
         return redirect("vtop_capture")
     return render(request, "sanctum/vtop/connect.html", {"link": link, "categories": [(c, schema.LABELS[c]) for c in schema.CATEGORIES],
                                                           "vtop_url": settings.VTOP_LOGIN_URL})
@@ -160,6 +161,7 @@ def capture(request):
         "link": link, "bookmarklet": bookmarklet(request), "vtop_url": settings.VTOP_LOGIN_URL,
         "categories": [(c, schema.LABELS[c]) for c in schema.CATEGORIES if c in link.scopes],
         "courses": sm.Course.objects.filter(user=user, is_archived=False), "username": user.get_username(),
+        "pages": _live_pages(link),
     })
 
 
@@ -276,3 +278,137 @@ def add_plan(request, pk):
     n = sync.add_study_plan(request.user, a, engine.today())
     messages.success(request, f"{n} revision session{'s' if n != 1 else ''} added to Karma." if n else "Those sessions are already planned.")
     return redirect(request.POST.get("next") or "vtop")
+
+
+# --------------------------------------------------------------------------- sign in to VTOP from Sanctum (live sync)
+from django.views.decorators.debug import sensitive_post_parameters, sensitive_variables  # noqa: E402
+
+from . import portal  # noqa: E402
+
+START_LIMIT, LOGIN_LIMIT, WINDOW = 15, 5, 15 * 60
+
+
+def _throttle(request, key, limit):
+    """Per-session attempt counter. Failed VTOP logins can lock a student's account, so stop early."""
+    now = timezone.now().timestamp()
+    hits = [t for t in request.session.get(key, []) if now - t < WINDOW]
+    if len(hits) >= limit:
+        return int(WINDOW - (now - hits[0])) // 60 + 1
+    hits.append(now)
+    request.session[key] = hits
+    return 0
+
+
+def _fail(exc: portal.PortalError, status=400):
+    report = _report(exc.diag) if exc.kind in ("layout", "challenge") else ""   # only when there is something to fix
+    return JsonResponse({"ok": False, "error": str(exc), "kind": exc.kind, "report": report}, status=status)
+
+
+def _report(diag):
+    return json.dumps({"sanctum": "vtop-report", "base": settings.VTOP_BASE, "steps": diag}, indent=1)[:12000] if diag else ""
+
+
+def _live_pages(link):
+    return [p for p in portal.pages() if any(c in link.scopes for c in p.get("categories", []))]
+
+
+@sanctum_view
+@require_POST
+def signin_start(request):
+    if _need_link(request) is None:
+        return JsonResponse({"ok": False, "error": "Connect VTOP in Sanctum first."}, status=403)
+    wait = _throttle(request, "vtop_starts", START_LIMIT)
+    if wait:
+        return JsonResponse({"ok": False, "error": f"Too many attempts. Wait about {wait} minute(s)."}, status=429)
+    old = portal.load(request)
+    if old is not None:
+        old.logout()
+    p = portal.Portal()
+    try:
+        out = p.start()
+    except portal.PortalError as exc:
+        portal.clear(request)
+        return _fail(exc, 502 if exc.kind == "unavailable" else 422)
+    portal.save(request, p)
+    return JsonResponse({"ok": True, **out})
+
+
+@sanctum_view
+@require_POST
+@sensitive_post_parameters("password", "captcha")
+@sensitive_variables("password")
+def signin_login(request):
+    link = _need_link(request)
+    p = portal.load(request)
+    if link is None or p is None:
+        return JsonResponse({"ok": False, "error": "The sign-in page expired. Start again.", "kind": "expired"}, status=409)
+    username = request.POST.get("username", "").strip()[:64]
+    password = request.POST.get("password", "")[:128]
+    captcha = request.POST.get("captcha", "").strip()[:16]
+    if not username or not password:
+        return JsonResponse({"ok": False, "error": "Enter your VTOP username and password.", "kind": "input"}, status=400)
+    wait = _throttle(request, "vtop_logins", LOGIN_LIMIT)
+    if wait:
+        return JsonResponse({"ok": False, "error": f"Several sign-ins in a row did not work. To protect your VTOP account from a "
+                                                   f"lock-out, wait about {wait} minute(s).", "kind": "throttled"}, status=429)
+    try:
+        p.login(username, password, captcha)
+    except portal.PortalError as exc:
+        portal.clear(request)
+        return _fail(exc, 502 if exc.kind == "unavailable" else 401)
+    finally:
+        password = ""  # noqa: F841 - drop the reference as soon as VTOP has answered
+    request.session["vtop_logins"] = []
+    p.state["user"] = username
+    portal.save(request, p)
+    return JsonResponse({"ok": True, "pages": [{"key": x["key"], "label": x["label"]} for x in _live_pages(link)]})
+
+
+@sanctum_view
+@require_POST
+def signin_fetch(request, key):
+    link = _need_link(request)
+    p = portal.load(request)
+    page = next((x for x in _live_pages(link) if x["key"] == key), None) if link else None
+    if p is None or page is None:
+        return JsonResponse({"ok": False, "error": "Your VTOP sign-in expired. Sign in again.", "kind": "expired"}, status=409)
+    try:
+        htmls, meta = p.fetch(page)   # the newest semester VTOP lists
+    except portal.PortalError as exc:
+        portal.clear(request)
+        return _fail(exc, 502 if exc.kind == "unavailable" else 409)
+    portal.save(request, p)
+    from .tables import from_html
+    tables = [t for h in htmls for t in from_html(h)]
+    cap = schema.capture(tables, engine.today())
+    cap.found = {c: ex for c, ex in cap.found.items() if c in page["categories"] and c in link.scopes}
+    result = {"ok": True, "key": key, "label": page["label"], "semester": meta.get("semester_label", ""), "imports": []}
+    if not cap.found:
+        result.update(ok=False, error="Opened, but no table on it looked like " + page["label"].lower() + ".",
+                      kind="nothing", report=_report(p.diag[-3:]))
+        sm.VtopImport.objects.create(user=request.user, category=page["categories"][0], origin="signin", status="failed",
+                                     message=result["error"][:300])
+        return JsonResponse(result)
+    try:
+        made = sync.stage(request.user, cap, "signin")
+    except sync.RateLimited as exc:
+        return JsonResponse({"ok": False, "error": str(exc), "kind": "throttled"}, status=429)
+    apply_safe = request.POST.get("apply") == "1"
+    for m in made:
+        item = {"id": m.id, "category": schema.LABELS.get(m.category, m.category), "status": m.status, "counts": m.counts, "message": m.message}
+        if apply_safe and m.status == "preview" and not m.counts.get("conflict"):
+            plan = sync.apply_import(m, {})
+            item.update(status="applied", counts=plan.summary)
+        result["imports"].append(item)
+    return JsonResponse(result)
+
+
+@sanctum_view
+@require_POST
+def signin_finish(request):
+    p = portal.load(request)
+    if p is not None:
+        p.logout()
+    portal.clear(request)
+    pending = sm.VtopImport.objects.filter(user=request.user, status="preview").count()
+    return JsonResponse({"ok": True, "pending": pending, "review": reverse("vtop_imports"), "home": reverse("vtop")})

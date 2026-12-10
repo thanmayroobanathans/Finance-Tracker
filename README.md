@@ -25,17 +25,26 @@ Dark and light themes, `prefers-reduced-motion` and a profile switch both stop a
 
 ## VTOP: academic sync (`/vtop/`)
 
-**The limitation, stated plainly.** VIT publishes no API for students, and no OAuth or delegated-login flow that a third-party
-app could use. Sanctum therefore never sees your VTOP password, never relays its CAPTCHA and never holds a VTOP session on a server.
-You sign in on VTOP's own page, and you decide when data moves. There is no automatic background sync, because that would need a
-stored session or password on a server. Built in a sandbox that could not reach vtop.vit.ac.in, so it has **not yet been run
-against the live portal**. Recognition is by column headers rather than fixed HTML, and every capture is previewed before anything is saved.
+**Sign in from Sanctum (the main way).** On *VTOP → Sync now*, type your VTOP username, password and the CAPTCHA that
+VTOP shows. Sanctum's server signs in to VTOP, reads Timetable and courses, Attendance, Internal marks, Exam schedule
+and Grades one page at a time, signs out, and forgets the session. A progress bar shows each page.
+- The password is sent to VTOP once and never saved, logged or shown again. Your browser may remember it on your device.
+- The VTOP session is kept encrypted in your own Sanctum session for at most 10 minutes during a sync.
+- Sanctum never solves CAPTCHAs, and stops if VTOP shows a Google-style challenge. So there is no background sync:
+  each sync needs you to type the CAPTCHA.
+- At most 5 sign-in attempts per 15 minutes, so repeated failures cannot lock your VTOP account.
+- **Not yet tested against the live portal** (it could not be reached from where this was built). VIT publishes no
+  API, so the login form and data pages are found by their shape, and the data-page addresses are defaults
+  (`sanctum/vtop/portal.py`, overridable with `PFMS_VTOP_PAGES` as JSON). If a step does not match, the page shows a
+  **technical report** with only addresses, field names and table headings, never your data. Send that to get it fixed.
+
+**Other ways** (under "Other ways to sync"):
 
 | Method | Where | How it works |
 |---|---|---|
-| Companion browser | Your laptop | `pip install -r requirements-companion.txt`, `python -m playwright install chromium`, `python manage.py vtop_connect --user <you>`. A visible Chromium window opens VTOP; you log in yourself (CAPTCHA included). As you visit Attendance, Time Table, Marks, Exam Schedule or Grades, it reads the tables already on screen (no extra requests to VTOP) and stages them. It logs you out of VTOP and discards the session when you close it, unless you pass `--remember` (a private profile folder; `--forget` deletes it). `--apply-safe` applies changes that have no conflicts. |
-| Capture bookmark | Any desktop browser | A bookmarklet from `/vtop/capture/` reads the tables on the VTOP page you are viewing and hands them to Sanctum through your own browser (`postMessage`, origin-checked, CSRF-protected). If the portal blocks the hand-off, it offers a Copy button instead. |
 | Paste or upload | Phone, anywhere | Copy a table from VTOP, or upload a saved page or CSV. |
+| Capture bookmark | Any desktop browser | A bookmarklet reads the tables on the VTOP page you are viewing and hands them to Sanctum through your own browser. |
+| Companion browser | Laptop with Python | `python manage.py vtop_connect --user <you>` opens VTOP in a visible window; you log in there and it reads what is on screen. |
 
 **Pipeline:** tables → header recognition (attendance, marks, exams, assignments, courses, timetable grid, grades, calendar,
 announcements) → validation (attended ≤ total, scored ≤ max, plausible dates) → only recognised columns are kept, and the raw input
