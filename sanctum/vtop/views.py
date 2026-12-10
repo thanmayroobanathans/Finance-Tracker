@@ -2,7 +2,10 @@
 data is brought in by paste or upload, or by an on-device companion the student runs themselves."""
 from __future__ import annotations
 
+import base64
+import hashlib
 import json
+import secrets
 
 from django.conf import settings
 from django.contrib import messages
@@ -10,6 +13,8 @@ from django.contrib.staticfiles import finders
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from urllib.parse import quote
 
@@ -23,6 +28,10 @@ MAX_BYTES = 3_000_000
 
 def _need_link(request):
     return sync.link_for(request.user)
+
+
+def _token_hash(raw: str) -> str:
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
 # --------------------------------------------------------------------------- dashboard
@@ -84,19 +93,44 @@ def vtop_settings(request):
     link = _need_link(request)
     if link is None:
         return redirect("vtop_connect")
+    new_token = None
     if request.method == "POST":
-        link.scopes = [c for c in request.POST.getlist("scopes") if c in schema.CATEGORIES] or link.scopes
-        try:
-            link.attendance_threshold = max(1, min(100, int(request.POST.get("threshold", 75))))
-        except ValueError:
-            pass
-        link.threshold_confirmed = request.POST.get("threshold_confirmed") == "on"
-        link.tasks_from_assignments = request.POST.get("tasks_from_assignments") == "on"
-        link.save()
-        messages.success(request, "Saved.")
-        return redirect("vtop_settings")
-    return render(request, "sanctum/vtop/settings.html", {"link": link, "categories": [(c, schema.LABELS[c]) for c in schema.CATEGORIES],
-                                                           "health": sync.health(request.user)})
+        action = request.POST.get("action")
+        if action == "app_token":
+            raw = secrets.token_urlsafe(32)
+            link.device_token_hash = _token_hash(raw)
+            link.device_token_created = timezone.now()
+            link.device_token_used = None
+            link.save(update_fields=["device_token_hash", "device_token_created", "device_token_used"])
+            new_token = raw
+            messages.success(request, "App key created. Copy it now — it is shown only once.")
+        elif action == "app_revoke":
+            link.device_token_hash = ""
+            link.device_token_created = None
+            link.device_token_used = None
+            link.save(update_fields=["device_token_hash", "device_token_created", "device_token_used"])
+            messages.success(request, "App key revoked. The Android app can no longer sync until you create a new one.")
+            return redirect("vtop_settings")
+        else:
+            link.scopes = [c for c in request.POST.getlist("scopes") if c in schema.CATEGORIES] or link.scopes
+            try:
+                link.attendance_threshold = max(1, min(100, int(request.POST.get("threshold", 75))))
+            except ValueError:
+                pass
+            link.threshold_confirmed = request.POST.get("threshold_confirmed") == "on"
+            link.tasks_from_assignments = request.POST.get("tasks_from_assignments") == "on"
+            link.save()
+            messages.success(request, "Saved.")
+            return redirect("vtop_settings")
+    pairing = None
+    if new_token:
+        base = request.build_absolute_uri("/").rstrip("/")
+        pairing = base64.urlsafe_b64encode(f"{base}\n{new_token}".encode("utf-8")).decode("ascii")
+    return render(request, "sanctum/vtop/settings.html", {
+        "link": link, "categories": [(c, schema.LABELS[c]) for c in schema.CATEGORIES],
+        "health": sync.health(request.user), "new_token": new_token, "pairing": pairing,
+        "app_base": request.build_absolute_uri("/").rstrip("/"),
+        "token_active": bool(link.device_token_hash)})
 
 
 @sanctum_view
@@ -235,6 +269,64 @@ def receive(request):
             return JsonResponse({"ok": False, "error": "That was not a Sanctum capture."}, status=400)
         return _stage_and_report(request, tables, "browser", as_json=True)
     return render(request, "sanctum/vtop/receive.html", {"origins": settings.VTOP_ORIGINS})
+
+
+@csrf_exempt
+@require_POST
+def receive_token(request):
+    """Token-authenticated import for the Android companion app.
+
+    The app logs the student into VTOP on their own device, reads the tables on a page, and POSTs them
+    here with the import key (header 'X-Sanctum-Token'). The key is import-only and revocable; no VTOP or
+    Sanctum password is ever sent. Non-conflicting rows are applied; conflicts are staged for review on the
+    website. Authentication is the secret key, so CSRF (a cookie-session protection) does not apply.
+    """
+    raw = (request.headers.get("X-Sanctum-Token") or "").strip()
+    if not raw:
+        auth = request.headers.get("Authorization", "")
+        if auth.lower().startswith("bearer "):
+            raw = auth[7:].strip()
+    if not raw:
+        return JsonResponse({"ok": False, "error": "Missing app key."}, status=401)
+    link = sm.VtopLink.objects.filter(device_token_hash=_token_hash(raw)).first()
+    if link is None:
+        return JsonResponse({"ok": False, "error": "This app key is not valid. Create a new one in Sanctum under VTOP settings."}, status=401)
+    if len(request.body) > MAX_BYTES:
+        return JsonResponse({"ok": False, "error": "Capture too large."}, status=413)
+    try:
+        tables = _tables_from_payload(json.loads(request.body))
+    except ValueError:
+        tables = None
+    if tables is None:
+        return JsonResponse({"ok": False, "error": "That was not a Sanctum capture."}, status=400)
+
+    link.device_token_used = timezone.now()
+    link.save(update_fields=["device_token_used"])
+    user = link.user
+    cap = schema.capture(tables, engine.today())
+    cap.found = {c: ex for c, ex in cap.found.items() if c in link.scopes}
+    if not cap.found:
+        return JsonResponse({"ok": False, "error": "No VTOP academic table was recognised on that page."}, status=422)
+    try:
+        made = sync.stage(user, cap, "app")
+    except sync.RateLimited as exc:
+        return JsonResponse({"ok": False, "error": str(exc)}, status=429)
+    applied = staged = conflicts = 0
+    categories = []
+    for imp in made:
+        if imp.status != "preview":
+            continue
+        categories.append(schema.LABELS.get(imp.category, imp.category))
+        if imp.counts.get("conflict"):
+            conflicts += 1
+            staged += 1
+        else:
+            plan = sync.apply_import(imp, {})
+            applied += plan.summary["create"] + plan.summary["update"]
+    return JsonResponse({"ok": True, "applied": applied, "staged": staged, "conflicts": conflicts,
+                         "categories": categories,
+                         "message": f"{applied} applied"
+                                    + (f", {conflicts} need review on the website" if conflicts else "")})
 
 
 # --------------------------------------------------------------------------- imports: preview, conflicts, apply

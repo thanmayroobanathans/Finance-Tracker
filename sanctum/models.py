@@ -486,6 +486,10 @@ class VtopLink(models.Model):
     threshold_confirmed = models.BooleanField(default=False, help_text="You checked this against your academic regulations")
     tasks_from_assignments = models.BooleanField(default=True)
     connected_at = models.DateTimeField(auto_now_add=True)
+    # Android companion app: a revocable import-only token (only its SHA-256 is stored).
+    device_token_hash = models.CharField(max_length=64, blank=True, default="", editable=False)
+    device_token_created = models.DateTimeField(null=True, blank=True, editable=False)
+    device_token_used = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         db_table = "sanctum_vtop_link"

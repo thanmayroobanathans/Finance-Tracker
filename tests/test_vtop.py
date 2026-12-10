@@ -351,6 +351,58 @@ def test_receive_is_csrf_protected(linked):
     assert r.status_code == 403
 
 
+def _thash(raw):
+    import hashlib
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def test_app_token_import_applies_and_rejects_bad_keys(client, linked):
+    link = sm.VtopLink.objects.get(user=linked)
+    link.device_token_hash = _thash("secret-key-abc")
+    link.save()
+    url = reverse("vtop_receive_token")
+    body = json.dumps(_payload(ATTENDANCE_HTML))
+    assert client.post(url, body, content_type="application/json").status_code == 401            # no key
+    assert client.post(url, body, content_type="application/json", HTTP_X_SANCTUM_TOKEN="nope").status_code == 401
+    r = client.post(url, body, content_type="application/json", HTTP_X_SANCTUM_TOKEN="secret-key-abc")
+    j = r.json()
+    assert r.status_code == 200 and j["ok"] and j["applied"] == 3
+    assert sm.Attendance.objects.filter(user=linked).count() == 3
+    link.refresh_from_db()
+    assert link.device_token_used is not None
+
+
+def test_app_token_is_csrf_exempt_and_accepts_bearer(linked):
+    from django.test import Client
+    link = sm.VtopLink.objects.get(user=linked)
+    link.device_token_hash = _thash("k2")
+    link.save()
+    c = Client(enforce_csrf_checks=True)  # no login, no CSRF token — the key is the auth
+    r = c.post(reverse("vtop_receive_token"), json.dumps(_payload(EXAMS_HTML)),
+               content_type="application/json", HTTP_AUTHORIZATION="Bearer k2")
+    assert r.status_code == 200 and r.json()["ok"]
+
+
+def test_app_token_generate_shows_once_and_revoke_clears(client, linked):
+    r = client.post(reverse("vtop_settings"), {"action": "app_token"})
+    assert r.status_code == 200
+    link = sm.VtopLink.objects.get(user=linked)
+    assert link.device_token_hash and link.device_token_created
+    # a working key really was issued: a capture with it imports
+    page = r.content.decode()
+    import re
+    m = re.search(r"Import key</p>\s*<pre class=\"code\"[^>]*>([^<]+)</pre>", page)
+    assert m, "the one-time key should be shown on the page"
+    raw = m.group(1).strip()
+    assert client.post(reverse("vtop_receive_token"), json.dumps(_payload(ATTENDANCE_HTML)),
+                       content_type="application/json", HTTP_X_SANCTUM_TOKEN=raw).json()["ok"]
+    client.post(reverse("vtop_settings"), {"action": "app_revoke"})
+    link.refresh_from_db()
+    assert not link.device_token_hash
+    assert client.post(reverse("vtop_receive_token"), json.dumps(_payload(ATTENDANCE_HTML)),
+                       content_type="application/json", HTTP_X_SANCTUM_TOKEN=raw).status_code == 401
+
+
 def test_dashboard_marks_provenance_and_projections(client, linked):
     sync.apply_import(sync.stage(linked, cap(ATTENDANCE_HTML), "paste")[0], {})
     html = client.get(reverse("vtop")).content.decode()

@@ -65,6 +65,7 @@ urlpatterns = [
     path("vtop/connect/", vv.connect, name="vtop_connect"),
     path("vtop/capture/", vv.capture, name="vtop_capture"),
     path("vtop/receive/", vv.receive, name="vtop_receive"),
+    path("vtop/receive/token/", vv.receive_token, name="vtop_receive_token"),
     path("vtop/imports/", vv.imports, name="vtop_imports"),
     path("vtop/imports/<int:pk>/", vv.import_detail, name="vtop_import"),
     path("vtop/settings/", vv.vtop_settings, name="vtop_settings"),

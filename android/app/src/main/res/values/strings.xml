@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">Sanctum VTOP</string>
+    <string name="setup_title">Connect to Sanctum</string>
+    <string name="setup_intro">Open Sanctum on the web, go to VTOP → Permissions → Android app, create an import key, and paste the pairing code here. Your Sanctum and VTOP passwords are never entered in this app.</string>
+    <string name="pairing_hint">Pairing code</string>
+    <string name="base_hint">Sanctum address (https://…)</string>
+    <string name="token_hint">Import key</string>
+    <string name="decode">Fill from pairing code</string>
+    <string name="save">Save and open VTOP</string>
+    <string name="sync">Sync this page</string>
+    <string name="reopen_vtop">VTOP home</string>
+    <string name="settings">Key</string>
+    <string name="syncing">Reading this page…</string>
+    <string name="no_config">Add your Sanctum address and import key first.</string>
+    <string name="bad_pairing">That pairing code could not be read. Copy it again from Sanctum.</string>
+    <string name="nothing_found">No academic table on this page. Open Attendance, Timetable, Marks, Exam Schedule or Grades, let it load, then tap Sync.</string>
+</resources>

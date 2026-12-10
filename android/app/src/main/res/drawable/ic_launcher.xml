@@ -1,0 +1,22 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#0B1030"
+        android:pathData="M0,0h108v108h-108z" />
+    <!-- peacock-feather eye -->
+    <path
+        android:fillColor="#141A3C"
+        android:pathData="M54,20C40,30 36,52 54,88C72,52 68,30 54,20Z" />
+    <path
+        android:fillColor="#1E8F7E"
+        android:pathData="M54,30C46,37 44,52 54,78C64,52 62,37 54,30Z" />
+    <path
+        android:fillColor="#D4AF6A"
+        android:pathData="M54,44m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+    <path
+        android:fillColor="#0B1030"
+        android:pathData="M54,44m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+</vector>

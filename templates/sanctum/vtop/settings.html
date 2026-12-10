@@ -14,6 +14,33 @@
   <div class="check"><label><input type="checkbox" name="tasks_from_assignments" {% if link.tasks_from_assignments %}checked{% endif %}> Create a Karma task for each assignment deadline</label></div>
   <p style="margin-top:1rem"><button class="primary block" type="submit">Save</button></p>
 </form>
+<h2>Android app</h2>
+<section class="card rise">
+  <p class="small">The Sanctum companion app opens VTOP on your phone, where you log in yourself and type the CAPTCHA — so it gets VTOP's
+    simpler check, not the data-centre one. One tap then sends the page you are on into this account using an <strong>import key</strong>:
+    it can only import academic tables, never read or change anything else, and you can revoke it any time. Your VTOP and Sanctum
+    passwords are never put into the app.</p>
+  {% if new_token %}
+    <div class="att-bar" style="background:color-mix(in srgb,var(--accent) 12%,transparent);border:1px solid var(--line);border-radius:12px;padding:1rem;margin:.6rem 0">
+      <p class="small" style="margin:0 0 .4rem"><strong>Your new import key</strong> — shown once. Paste it into the app, or paste the pairing code to fill both fields at once.</p>
+      <p class="small muted" style="margin:.2rem 0 .1rem">Sanctum address</p>
+      <pre class="code" style="margin:.1rem 0">{{ app_base }}</pre>
+      <p class="small muted" style="margin:.5rem 0 .1rem">Import key</p>
+      <pre class="code" style="margin:.1rem 0">{{ new_token }}</pre>
+      <p class="small muted" style="margin:.5rem 0 .1rem">Pairing code (address + key together)</p>
+      <pre class="code" style="margin:.1rem 0">{{ pairing }}</pre>
+    </div>
+  {% endif %}
+  <form method="post" class="actions" style="margin-top:.6rem">{% csrf_token %}
+    {% if token_active %}
+      <p class="small">An import key is active{% if link.device_token_used %} · last used {{ link.device_token_used|date:"j M Y, H:i" }}{% else %} · not used yet{% endif %}.</p>
+      <button name="action" value="app_token" type="submit">Replace key</button>
+      <button class="danger" name="action" value="app_revoke" type="submit">Revoke key</button>
+    {% else %}
+      <button class="primary" name="action" value="app_token" type="submit">Create an import key for the app</button>
+    {% endif %}
+  </form>
+</section>
 <h2>Disconnect</h2>
 <section class="card">
   <p class="small">Disconnecting removes your consent and sync history. Sanctum holds no VTOP session to revoke; if you used the companion with <code>--remember</code>, also run <code>python manage.py vtop_connect --forget</code> on that computer, and log out of VTOP there.</p>
