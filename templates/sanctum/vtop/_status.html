@@ -3,7 +3,7 @@
     <div style="flex:1;min-width:0">
       <p class="eyebrow">VTOP · sync when you choose</p>
       <h3><span class="health {{ health.state }}" aria-hidden="true"></span>{{ health.label }}</h3>
-      <p class="small muted">Tap Sync now and sign in with your VTOP details. Your password is used once and never saved; Sanctum signs out of VTOP when it is done.</p>
+      <p class="small muted">Import pages from VTOP by paste or upload — your VTOP password never reaches Sanctum. The newest column you brought in is shown below.</p>
     </div>
   </div>
   <div class="fresh-grid">
@@ -12,7 +12,7 @@
       <span>{{ f.label }}</span><small>{% if f.at %}{{ f.at|ago }}{% else %}never{% endif %}</small></div>
     {% endif %}{% endfor %}
   </div>
-  <div class="actions"><a class="btn primary" href="{% url 'vtop_capture' %}">{% icon 'plus' 18 %} Sync now</a>
+  <div class="actions"><a class="btn primary" href="{% url 'vtop_capture' %}">{% icon 'plus' 18 %} Import now</a>
     <a class="btn" href="{% url 'vtop_imports' %}">History{% if pending %} · {{ pending }} to review{% endif %}</a>
     <a class="btn" href="{% url 'vtop_settings' %}">Permissions</a></div>
 </section>

@@ -165,7 +165,7 @@ RECOVERY_MIN_LENGTH = 16
 VTOP_ORIGINS = [o.strip() for o in env("PFMS_VTOP_ORIGINS", "https://vtop.vit.ac.in").split(",") if o.strip()]
 VTOP_LOGIN_URL = env("PFMS_VTOP_URL", "https://vtop.vit.ac.in/vtop/")
 VTOP_BASE = env("PFMS_VTOP_BASE", "https://vtop.vit.ac.in").rstrip("/")
-# Optional override of the data-page addresses used by in-app sign-in, as JSON (see sanctum/vtop/portal.py).
+# Optional override of the data-page addresses used by the on-device companion (vtop_pull), as JSON (see sanctum/vtop/portal.py).
 try:
     VTOP_PAGES = json.loads(env("PFMS_VTOP_PAGES", "") or "null")
 except ValueError:

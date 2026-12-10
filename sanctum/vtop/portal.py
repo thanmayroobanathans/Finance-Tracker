@@ -1,4 +1,9 @@
-"""Sign in to VTOP from Sanctum's server, the way student apps do, then read the pages a student can already see.
+"""Sign in to VTOP and read the pages a student can already see — for the ON-DEVICE companion only.
+
+This module is used by the `vtop_pull` management command, which the student runs on their OWN machine
+(laptop or Termux on their phone). It is never imported by the website: the deployed Sanctum backend
+never receives a VTOP password, cookie or session. On the device, the password is read with getpass,
+sent once to VTOP over HTTPS, and never written to disk, logs or the database.
 
 What this does and does not do:
 
@@ -19,8 +24,6 @@ can be fixed without guessing.
 from __future__ import annotations
 
 import base64
-import hashlib
-import json
 import re
 import time
 from dataclasses import dataclass, field
@@ -373,34 +376,3 @@ class Portal:
         self.http.cookies.clear()
 
 
-# --------------------------------------------------------------------------- keeping the live session in the student's Sanctum session
-SESSION_KEY = "vtop_live"
-
-
-def _fernet():
-    from cryptography.fernet import Fernet
-    key = base64.urlsafe_b64encode(hashlib.sha256(("sanctum-vtop-live:" + settings.SECRET_KEY).encode()).digest())
-    return Fernet(key)
-
-
-def save(request, portal: Portal):
-    request.session[SESSION_KEY] = _fernet().encrypt(json.dumps(portal.dump()).encode()).decode()
-
-
-def load(request, http=None) -> Portal | None:
-    token = request.session.get(SESSION_KEY)
-    if not token:
-        return None
-    try:
-        state = json.loads(_fernet().decrypt(token.encode(), ttl=LIVE_MINUTES * 60))
-    except Exception:  # noqa: BLE001 - expired or tampered: forget it
-        clear(request)
-        return None
-    if time.time() - state.get("started", 0) > LIVE_MINUTES * 60:
-        clear(request)
-        return None
-    return Portal(state, http=http)
-
-
-def clear(request):
-    request.session.pop(SESSION_KEY, None)

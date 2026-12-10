@@ -1,82 +1,25 @@
 {% extends "base.html" %}
 {% load static sanctum %}
-{% block title %}Sync VTOP{% endblock %}
+{% block title %}Import from VTOP{% endblock %}
 {% block content %}
-<div class="page-head rise"><span class="sa" lang="sa">विद्या</span><h1>Sync from VTOP</h1>
-  <p>Sign in with your VTOP details. Sanctum opens VTOP for you, reads your pages and brings them here.</p></div>
+<div class="page-head rise"><span class="sa" lang="sa">विद्या</span><h1>Import from VTOP</h1>
+  <p>Open VTOP in your browser, copy a page, and bring it in here. Your VTOP password never touches Sanctum.</p></div>
 
-<section class="card hero glow rise vt-live" id="vt" style="--i:1"
-  data-start="{% url 'vtop_signin_start' %}" data-login="{% url 'vtop_signin_login' %}"
-  data-fetch="{% url 'vtop_signin_fetch' 'KEY' %}" data-finish="{% url 'vtop_signin_finish' %}">
-  <form id="vt-csrf" hidden>{% csrf_token %}</form>
+{% include "sanctum/vtop/_status.html" %}
 
-  <div data-phase="idle">
-    <p class="eyebrow">VTOP · Vellore</p>
-    <h3>Sign in to VTOP</h3>
-    <p class="small" style="color:var(--text)">You'll type your VTOP username, password and the CAPTCHA VTOP shows. Then Sanctum reads
-      {% for p in pages %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{{ p.label|lower }}{% endfor %}.</p>
-    <p style="margin-top:1rem"><button class="primary block" type="button" id="vt-open">{% icon 'vidya' 18 %} Open VTOP sign-in</button></p>
-  </div>
-
-  <div data-phase="loading" hidden><p class="eyebrow">Opening VTOP</p><h3 class="vt-msg">Getting VTOP's sign-in page…</h3>
-    <div class="bar"><span class="vt-indet" style="width:35%"></span></div></div>
-
-  <div data-phase="blocked" hidden>
-    <p class="eyebrow">VTOP · Vellore</p><h3>Sanctum could not open VTOP's sign-in</h3>
-    <p class="small vt-block-msg" style="color:var(--text)"></p>
-    <div class="actions"><button class="btn primary" type="button" id="vt-retry">Try again</button>
-      <button class="btn" type="button" id="vt-other">Use another way</button></div>
-  </div>
-
-  <form data-phase="login" id="vt-login" hidden autocomplete="on" novalidate>
-    <p class="eyebrow">VTOP · Vellore</p>
-    <label for="vt-user">VTOP username</label>
-    <input id="vt-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
-    <label for="vt-pass">VTOP password</label>
-    <input id="vt-pass" name="password" type="password" autocomplete="current-password" required>
-    <div id="vt-cap-wrap">
-      <label for="vt-cap">CAPTCHA, exactly as shown</label>
-      <div class="vt-cap-row"><img id="vt-cap-img" alt="CAPTCHA from VTOP" width="200" height="60">
-        <button type="button" class="btn" id="vt-cap-new">New CAPTCHA</button></div>
-      <input id="vt-cap" name="captcha" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="text">
-    </div>
-    <div class="check"><label><input type="checkbox" id="vt-apply" checked> Apply right away when nothing clashes with my own entries</label></div>
-    <p class="vt-err errorlist" role="alert" hidden></p>
-    <p style="margin-top:1rem"><button class="primary block" type="submit">Sign in and sync</button></p>
-    <p class="help">Your password goes to VTOP once and is never saved by Sanctum. Your browser may offer to remember it for next time, on this device only.
-      Sanctum does not solve CAPTCHAs; you always type it.</p>
-  </form>
-
-  <div data-phase="sync" hidden>
-    <p class="eyebrow">Signed in</p><h3 class="vt-msg">Syncing VTOP data…</h3>
-    <div class="bar"><span id="vt-bar" style="width:0%"></span></div>
-    <p class="small muted" id="vt-pct">0%</p>
-    <p style="margin-top:.6rem"><button type="button" class="btn" id="vt-cancel">Cancel</button></p>
-  </div>
-
-  <div data-phase="done" hidden>
-    <p class="eyebrow">Finished</p><h3 class="vt-msg">Sync complete</h3>
-    <ul class="list" id="vt-results"></ul>
-    <p class="small muted">Sanctum signed out of VTOP and forgot the session.</p>
-    <div class="actions"><a class="btn primary" id="vt-home" href="{% url 'vtop' %}">See overview</a>
-      <a class="btn" id="vt-review" href="{% url 'vtop_imports' %}" hidden>Review changes</a>
-      <button class="btn" type="button" id="vt-again">Sync again</button></div>
-  </div>
-
-  <details class="vt-report" hidden><summary class="small">Technical report (no personal data) for fixing a mismatch</summary>
-    <p class="help">Shows only page addresses, field names and table headings, never values. Copy it and send it to whoever maintains this Sanctum.</p>
-    <pre class="code" id="vt-report-text"></pre><button class="btn" type="button" id="vt-copy">Copy report</button></details>
-</section>
-
-<details class="card rise vt-other" style="--i:2">
-  <summary><strong>Other ways to sync</strong> <span class="small muted">if VTOP's sign-in does not work from here</span></summary>
-
-  <h3 style="margin-top:1rem">Paste or upload</h3>
-  <p class="small muted">Log in at <a href="{{ vtop_url }}" target="_blank" rel="noopener">VTOP</a>, select a table, copy, and paste it here.</p>
-  <form method="post" enctype="multipart/form-data" novalidate>
+<section class="card hero glow rise" style="--i:2">
+  <p class="eyebrow">Paste or upload · works on any device</p>
+  <h3>Bring in a page</h3>
+  <ol class="small vt-steps" style="color:var(--text)">
+    <li><a href="{{ vtop_url }}" target="_blank" rel="noopener">Open VTOP</a> in another tab and sign in there as usual.</li>
+    <li>Open the page you want: <strong>Time Table</strong>, <strong>Attendance</strong>, <strong>Marks</strong>, <strong>Exam Schedule</strong> or <strong>Grades</strong>.</li>
+    <li>Select the table, copy it, come back and paste below — or save the page (⋮ → Share / Save&nbsp;page) and upload the file.</li>
+    <li>Review what Sanctum found, then confirm. Repeat for each page; Sanctum recognises which is which.</li>
+  </ol>
+  <form method="post" enctype="multipart/form-data" novalidate style="margin-top:.4rem">
     {% csrf_token %}
     <label for="v-text">Paste a table</label>
-    <textarea id="v-text" name="text" rows="5" placeholder="Course Code	Course Title	Attended Classes	Total Classes	Attendance %…"></textarea>
+    <textarea id="v-text" name="text" rows="6" placeholder="Course Code	Course Title	Attended Classes	Total Classes	Attendance %…"></textarea>
     <label for="v-file">…or upload a saved page (.html) or a CSV</label>
     <input id="v-file" type="file" name="file" accept=".html,.htm,.txt,.csv,text/html,text/plain,text/csv">
     <div class="row">
@@ -84,17 +27,44 @@
       <div><label for="v-course">Course (only for marks tables without a code)</label><select id="v-course" name="course"><option value="">—</option>{% for c in courses %}<option value="{{ c.pk }}">{{ c.code }} {{ c.name }}</option>{% endfor %}</select></div>
     </div>
     <p style="margin-top:1rem"><button class="primary block" type="submit">Read it</button></p>
+    <p class="help">Only the columns Sanctum understands are kept; the pasted text itself is discarded after reading. Never paste your VTOP password — Sanctum never asks for it.</p>
   </form>
+</section>
 
-  <div class="desktop-only">
-    <h3 style="margin-top:1.4rem">Capture bookmark (computer)</h3>
-    <p class="small muted">Drag to your bookmarks bar, then click it on a VTOP page that shows a table.</p>
-    <p><a class="btn" href="{{ bookmarklet }}" onclick="event.preventDefault();alert('Drag this button to your bookmarks bar, then click it while on a VTOP page.')">{% icon 'vidya' 18 %} Sanctum capture</a></p>
-    <h3 style="margin-top:1.4rem">Companion browser (computer with Python)</h3>
-    <pre class="code">pip install -r requirements-companion.txt
+<section class="card rise" style="--i:3">
+  <p class="eyebrow">What Sanctum can read</p>
+  <div class="chips wrap">{% for key, label in datasets %}<span class="chip">{{ label }}</span>{% endfor %}</div>
+  <p class="help">Change what Sanctum keeps under <a href="{% url 'vtop_settings' %}">Permissions</a>. Anything you leave out is dropped the moment it is read.</p>
+</section>
+
+<details class="card rise vt-other" style="--i:4">
+  <summary><strong>Sign in with username and password</strong> <span class="small muted">on your own device</span></summary>
+  <p class="small" style="color:var(--text);margin-top:.8rem">A VITals-style, username-and-password sync is possible, but only when it runs on <strong>your own device</strong>, so your password
+    and VTOP session stay on your machine and never reach Sanctum's server. Two ways:</p>
+
+  <h3 style="margin-top:1rem">Termux or any computer with Python <span class="pill">lightest</span></h3>
+  <p class="small muted">Signs in from your device, shows you VTOP's CAPTCHA to type (never solved for you), reads your pages and saves them to Sanctum.</p>
+  <pre class="code">pip install -r requirements-companion.txt
+python manage.py vtop_pull --user {{ username }}</pre>
+  <p class="help">Run it from the project folder with the same database settings as this site (for the hosted site, set <code>DATABASE_URL</code> in Termux).
+    Your VTOP password is read privately with getpass and never written down. If VTOP shows Google's "I'm not a robot" check, it stops and asks you to use paste instead — that check cannot be answered off VTOP's own page.</p>
+
+  <h3 style="margin-top:1.4rem">Companion browser <span class="small muted">computer with Chromium</span></h3>
+  <p class="small muted">Opens VTOP in a visible window; you log in yourself, then it reads each page you open.</p>
+  <pre class="code">pip install -r requirements-companion.txt
 python -m playwright install chromium
 python manage.py vtop_connect --user {{ username }}</pre>
+
+  <div class="desktop-only">
+    <h3 style="margin-top:1.4rem">Capture bookmark <span class="small muted">desktop browser</span></h3>
+    <p class="small muted">Drag to your bookmarks bar, then click it on a VTOP page that shows a table.</p>
+    <p><a class="btn" href="{{ bookmarklet }}" onclick="event.preventDefault();alert('Drag this button to your bookmarks bar, then click it while on a VTOP page.')">{% icon 'vidya' 18 %} Sanctum capture</a></p>
   </div>
 </details>
-<script src="{% static 'js/vtop-signin.js' %}" defer></script>
+
+<p class="small muted rise" style="--i:5">
+  <strong>Why no username-and-password box here?</strong> Signing in on the website would send your VTOP password to Sanctum's server.
+  Sanctum is built not to receive it. From a data-centre server VTOP also demands Google's "I'm not a robot" check, which cannot be
+  answered anywhere but VTOP's own page. So the website imports by paste, and username-and-password sync runs on your own device above.
+</p>
 {% endblock %}
