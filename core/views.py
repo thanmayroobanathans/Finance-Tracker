@@ -1,9 +1,12 @@
 """Phone-first screens. Every write goes through core.ledger."""
 from __future__ import annotations
 
+import datetime as dt
 import functools
 from decimal import Decimal
 
+from django import forms as djforms
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.views import LoginView
@@ -429,42 +432,82 @@ def settings_view(request):
     return render(request, "sanctum/settings.html", {"form": form, "principles": wisdom.PRINCIPLES})
 
 
-# --------------------------------------------------------------------------- first-run owner account
-class OwnerCreationForm(UserCreationForm):
+# --------------------------------------------------------------------------- sign-up
+class SignupForm(UserCreationForm):
+    code = djforms.CharField(label="Invite code", required=False, strip=True,
+                           widget=djforms.TextInput(attrs={"autocomplete": "off", "autocapitalize": "none"}))
+
     class Meta(UserCreationForm.Meta):
         model = m.User
         fields = ("username",)
 
+    def __init__(self, *args, need_code=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.need_code = need_code
+        if not need_code:
+            del self.fields["code"]
+        else:
+            self.fields["code"].required = True
+        self.fields["username"].help_text = "Letters, digits and @ . + - _ only. You sign in with this."
+        self.fields["username"].widget.attrs.update({"autocomplete": "username", "autocapitalize": "none", "autofocus": True})
+        for name in ("password1", "password2"):
+            self.fields[name].widget.attrs["autocomplete"] = "new-password"
+        self.fields["password1"].help_text = "At least 10 characters, not a common password."
 
-def setup_owner(request):
-    """Create the first account on a fresh install. Closed for good once any account exists."""
-    if m.User.objects.exists():
-        return redirect("login")
-    if request.method == "POST":
-        form = OwnerCreationForm(request.POST)
-        if form.is_valid():
+    def clean_code(self):
+        import hmac
+        code = self.cleaned_data.get("code", "")
+        if self.need_code and not hmac.compare_digest(code.encode(), settings.SIGNUP_CODE.encode()):
+            raise djforms.ValidationError("That invite code is not right.")
+        return code
+
+
+def signup_state():
+    """'owner' on a fresh install, otherwise 'open' or 'closed'."""
+    if not m.User.objects.exists():
+        return "owner"
+    return "open" if settings.SIGNUP_MODE != "closed" else "closed"
+
+
+def signup(request):
+    if request.user.is_authenticated:
+        return redirect("sanctuary")
+    state = signup_state()
+    need_code = bool(settings.SIGNUP_CODE) and state == "open"
+    form = None
+    if state != "closed":
+        form = SignupForm(request.POST or None, need_code=need_code)
+        if request.method == "POST" and form.is_valid():
+            since = timezone.now() - dt.timedelta(hours=1)
             with db_transaction.atomic():
                 with connection.cursor() as cur:
-                    cur.execute("SELECT pg_advisory_xact_lock(7231)")  # two people cannot both claim it
-                if m.User.objects.exists():
-                    return redirect("login")
-                user = form.save(commit=False)
-                user.is_staff = user.is_superuser = True
-                user.save()
-                provision_user(user)
-            login(request, user)
-            messages.success(request, "Your account is ready. This setup page is now closed.")
+                    cur.execute("SELECT pg_advisory_xact_lock(7231)")  # serialise sign-ups: one owner, a fair cap
+                first = not m.User.objects.exists()
+                if not first and settings.SIGNUP_MODE == "closed":
+                    return redirect("signup")
+                if not first and m.User.objects.filter(date_joined__gte=since).count() >= settings.SIGNUP_PER_HOUR:
+                    form.add_error(None, "Many accounts were created in the last hour. Please try again a little later.")
+                else:
+                    user = form.save(commit=False)
+                    user.is_staff = user.is_superuser = first   # only the first account on an install administers it
+                    user.save()
+                    provision_user(user)
+            if form.errors:
+                return render(request, "registration/signup.html", {"form": form, "state": state}, status=429)
+            login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+            messages.success(request, "Your account is ready." + (" As the first account, you also administer this install." if first else ""))
             return redirect("begin")
-    else:
-        form = OwnerCreationForm()
-    return render(request, "core/form_page.html", {
-        "form": form, "title": "Create your account", "submit": "Create account",
-        "intro": "This page works once, on a fresh install. After this account exists, it closes for good.",
-    })
+    return render(request, "registration/signup.html", {"form": form, "state": state}, status=403 if state == "closed" else 200)
+
+
+def setup_owner(request):
+    """Old first-run address; sign-up now covers it."""
+    return redirect("signup")
 
 
 class PFMSLoginView(LoginView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["needs_setup"] = not m.User.objects.exists()
+        context["signup_state"] = signup_state()
         return context
