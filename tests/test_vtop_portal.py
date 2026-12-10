@@ -269,6 +269,64 @@ def test_vtop_pull_retries_a_mistyped_captcha(monkeypatch, linked, tmp_path):
     assert sm.Attendance.objects.filter(user=linked).count() == 3
 
 
+def _gp(passphrase):
+    def inner(prompt=""):
+        return passphrase if ("passphrase" in prompt.lower() or "unlock" in prompt.lower()) else PASSWORD
+    return inner
+
+
+def test_vault_roundtrip_and_wrong_passphrase(tmp_path):
+    from sanctum.vtop import vault
+    path = tmp_path / "v.enc"
+    vault.save({"username": USER, "password": PASSWORD}, "lock-phrase-9", path)
+    assert vault.exists(path)
+    # on disk it is ciphertext, not the secrets
+    blob = path.read_text()
+    assert PASSWORD not in blob and USER not in blob
+    assert oct(path.stat().st_mode)[-3:] == "600"
+    assert vault.load("lock-phrase-9", path) == {"username": USER, "password": PASSWORD}
+    with pytest.raises(vault.VaultError):
+        vault.load("wrong-phrase", path)
+    assert vault.forget(path) is True
+    assert not vault.exists(path)
+    assert vault.forget(path) is False
+
+
+def test_vtop_pull_saves_and_reuses_an_encrypted_login(monkeypatch, linked, tmp_path):
+    from sanctum.vtop import vault
+    vpath = tmp_path / "vault.enc"
+    # first run: type username + captcha, password & passphrase via getpass, and --save
+    replies = iter([USER, CAPTCHA])
+    monkeypatch.setattr("builtins.input", lambda *a: next(replies))
+    monkeypatch.setattr("getpass.getpass", _gp("lock-phrase-9"))
+    call_command("vtop_pull", "--user", "demo", "--apply-safe", "--save", "--vault", str(vpath),
+                 "--captcha-out", str(tmp_path / "c.png"), stdout=io.StringIO(), stderr=io.StringIO())
+    assert vault.exists(vpath)
+    assert sm.Attendance.objects.filter(user=linked).count() == 3
+
+    # second run: ONLY the passphrase + captcha. If it tried to read a username, the captcha
+    # would be consumed and login would fail — so this proves the login came from the vault.
+    FakeVTOP.reset()
+    replies2 = iter([CAPTCHA])
+    monkeypatch.setattr("builtins.input", lambda *a: next(replies2))
+    monkeypatch.setattr("getpass.getpass", _gp("lock-phrase-9"))
+    out = io.StringIO()
+    call_command("vtop_pull", "--user", "demo", "--apply-safe", "--vault", str(vpath),
+                 "--captcha-out", str(tmp_path / "c.png"), stdout=out, stderr=out)
+    assert FakeVTOP.logouts == 1
+    assert PASSWORD not in out.getvalue()
+
+
+def test_vtop_pull_forget_erases_the_saved_login(monkeypatch, linked, tmp_path):
+    from sanctum.vtop import vault
+    vpath = tmp_path / "vault.enc"
+    vault.save({"username": USER, "password": PASSWORD}, "lock-phrase-9", vpath)
+    out = io.StringIO()
+    call_command("vtop_pull", "--forget", "--vault", str(vpath), stdout=out, stderr=out)
+    assert not vault.exists(vpath)
+    assert FakeVTOP.logouts == 0  # --forget never contacts VTOP
+
+
 def test_website_has_no_vtop_login_endpoint(client, linked):
     client.force_login(linked)
     from django.urls import NoReverseMatch, reverse

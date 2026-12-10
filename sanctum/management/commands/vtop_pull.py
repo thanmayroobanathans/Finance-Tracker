@@ -23,7 +23,7 @@ from django.core.management.base import BaseCommand, CommandError
 from core.models import User
 from sanctum import engine
 from sanctum import models as sm
-from sanctum.vtop import portal, schema, sync
+from sanctum.vtop import portal, schema, sync, vault
 
 MAX_CAPTCHA_TRIES = 4
 
@@ -39,6 +39,13 @@ class Command(BaseCommand):
                             help="Apply changes that do not clash with your own entries (default: stage for review)")
         parser.add_argument("--captcha-out", default=str(Path.home() / ".sanctum" / "vtop-captcha.png"),
                             help="Where to write the CAPTCHA image to look at")
+        parser.add_argument("--save", action="store_true",
+                            help="After signing in, save your VTOP login on THIS device, encrypted (AES-256) "
+                                 "under a passphrase you choose, so you need not retype it next time")
+        parser.add_argument("--forget", action="store_true",
+                            help="Delete the saved VTOP login from this device and exit")
+        parser.add_argument("--vault", default=str(vault.DEFAULT_PATH),
+                            help="Where the encrypted login is stored on this device")
 
     # -- helpers
     def _resolve_user(self, name):
@@ -51,6 +58,40 @@ class Command(BaseCommand):
         if qs.count() == 1:
             return qs.first()
         raise CommandError("Several Sanctum accounts exist; pass --user <your Sanctum username>.")
+
+    def _credentials(self, o):
+        """Return (vuser, vpass, offer_save) from the vault or by prompting. Password stays in memory only."""
+        vault_path = o["vault"]
+        if o["username"]:
+            return o["username"], getpass.getpass("VTOP password (hidden, never stored): "), bool(o["save"])
+        if vault.exists(vault_path):
+            self.stdout.write(f"A saved VTOP login was found on this device ({vault_path}).")
+            for _ in range(3):
+                phrase = getpass.getpass("Unlock passphrase (or leave blank to type the login instead): ")
+                if not phrase:
+                    break
+                try:
+                    data = vault.load(phrase, vault_path)
+                    self.stdout.write(self.style.SUCCESS("Login unlocked from this device."))
+                    return data.get("username", ""), data.get("password", ""), False
+                except vault.VaultError as exc:
+                    self.stderr.write(self.style.WARNING(f"  {exc}"))
+        vuser = input("VTOP username: ").strip()
+        vpass = getpass.getpass("VTOP password (hidden, never stored): ")
+        return vuser, vpass, bool(o["save"])
+
+    def _save_credentials(self, vuser, vpass, path):
+        self.stdout.write("Saving your VTOP login on THIS device only, encrypted. It never goes to Sanctum's server.")
+        a = getpass.getpass("Choose an unlock passphrase: ")
+        b = getpass.getpass("Repeat the passphrase: ")
+        if a != b or not a:
+            self.stderr.write(self.style.WARNING("Passphrases did not match; login was not saved."))
+            return
+        try:
+            saved = vault.save({"username": vuser, "password": vpass}, a, path)
+            self.stdout.write(self.style.SUCCESS(f"Saved (AES-256) to {saved}. Run with --forget to erase it."))
+        except vault.VaultError as exc:
+            self.stderr.write(self.style.WARNING(f"Could not save the login: {exc}"))
 
     def _write_captcha(self, data_url, path):
         if not data_url or "," not in data_url:
@@ -65,6 +106,12 @@ class Command(BaseCommand):
         return p
 
     def handle(self, *args, **o):
+        if o["forget"]:
+            removed = vault.forget(o["vault"])
+            self.stdout.write(self.style.SUCCESS("Saved VTOP login erased from this device.") if removed
+                              else "No saved VTOP login on this device.")
+            return
+
         user = self._resolve_user(o["user"])
         link = sm.VtopLink.objects.filter(user=user).first()
         if link is None:
@@ -79,10 +126,11 @@ class Command(BaseCommand):
             self._explain(exc)
             raise CommandError("Could not open VTOP's sign-in.")
 
-        vuser = o["username"] or input("VTOP username: ").strip()
-        vpass = getpass.getpass("VTOP password (hidden, never stored): ")
+        vuser, vpass, offer_save = self._credentials(o)
         try:
             self._do_login(p, start, vuser, vpass, o["captcha_out"])
+            if offer_save:
+                self._save_credentials(vuser, vpass, o["vault"])
         finally:
             vpass = "x" * len(vpass)  # drop the reference promptly
             del vpass
