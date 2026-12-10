@@ -11,6 +11,9 @@ on:
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -37,9 +40,22 @@ jobs:
         working-directory: android
         run: gradle assembleDebug --no-daemon
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: sanctum-vtop-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Publish APK to the "android-latest" release
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk sanctum-vtop.apk
+          gh release delete android-latest --yes --cleanup-tag 2>/dev/null || true
+          gh release create android-latest sanctum-vtop.apk \
+            --title "Sanctum VTOP — latest debug APK" \
+            --notes "Debug build of the Sanctum VTOP companion. Download sanctum-vtop.apk on your phone and install it (allow install from this source). Built from ${{ github.sha }}." \
+            --prerelease \
+            --target ${{ github.sha }}
