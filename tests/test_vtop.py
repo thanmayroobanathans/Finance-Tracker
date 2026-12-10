@@ -290,7 +290,7 @@ def test_study_plan_suggestion_and_idempotent_tasks(linked):
 def test_vtop_pages(client, user):
     assert client.get(reverse("vtop"))["Location"] == reverse("vtop_connect")
     html = client.get(reverse("vtop_connect")).content.decode()
-    assert "never saved" in html
+    assert "never receives your VTOP password" in html
     client.post(reverse("vtop_connect"), {"scopes": ["attendance", "marks", "timetable", "exams"]})
     assert user.vtop.scopes == ["attendance", "marks", "timetable", "exams"]
     for name in ("vtop", "vtop_capture", "vtop_imports", "vtop_settings", "vtop_receive"):

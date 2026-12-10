@@ -25,26 +25,32 @@ Dark and light themes, `prefers-reduced-motion` and a profile switch both stop a
 
 ## VTOP: academic sync (`/vtop/`)
 
-**Sign in from Sanctum (the main way).** On *VTOP → Sync now*, type your VTOP username, password and the CAPTCHA that
-VTOP shows. Sanctum's server signs in to VTOP, reads Timetable and courses, Attendance, Internal marks, Exam schedule
-and Grades one page at a time, signs out, and forgets the session. A progress bar shows each page.
-- The password is sent to VTOP once and never saved, logged or shown again. Your browser may remember it on your device.
-- The VTOP session is kept encrypted in your own Sanctum session for at most 10 minutes during a sync.
-- Sanctum never solves CAPTCHAs, and stops if VTOP shows a Google-style challenge. So there is no background sync:
-  each sync needs you to type the CAPTCHA.
-- At most 5 sign-in attempts per 15 minutes, so repeated failures cannot lock your VTOP account.
-- **Not yet tested against the live portal** (it could not be reached from where this was built). VIT publishes no
-  API, so the login form and data pages are found by their shape, and the data-page addresses are defaults
-  (`sanctum/vtop/portal.py`, overridable with `PFMS_VTOP_PAGES` as JSON). If a step does not match, the page shows a
-  **technical report** with only addresses, field names and table headings, never your data. Send that to get it fixed.
+The website **never contacts VTOP and never receives a VTOP password, cookie or session.** VTOP serves Google's
+reCAPTCHA to data-centre IPs (such as Vercel's), which cannot be solved or relayed off VTOP's own page, so a
+server-side username-and-password login is impossible *and* would send your password to the backend — exactly what
+this integration is built not to do. Data is brought in by paste/upload, or by a companion you run on your own device.
 
-**Other ways** (under "Other ways to sync"):
+**Paste or upload (the main way, works on any device).** On *VTOP → Import now*:
+1. Open VTOP in another tab and sign in there as usual.
+2. Open the page you want: Time Table, Attendance, Marks, Exam Schedule or Grades.
+3. Select the table and copy it — or save the page (⋮ → Share / Save page) and upload the `.html` or a CSV.
+4. Paste or upload into Sanctum, review the preview, confirm. Repeat per page; Sanctum recognises which is which.
+
+**Username-and-password sync — on your own device only.** A VITals-style login is possible only when it runs from
+*your* device (a residential IP), where VTOP shows the old picture CAPTCHA instead of reCAPTCHA. Your password and the
+VTOP session stay on your machine and never reach Sanctum's cloud.
 
 | Method | Where | How it works |
 |---|---|---|
-| Paste or upload | Phone, anywhere | Copy a table from VTOP, or upload a saved page or CSV. |
+| `vtop_pull` | Your device with Python (incl. Termux) | `python manage.py vtop_pull --user <you>` — signs in from your device, reads the VTOP username with `input` and the password with `getpass` (never written down), shows the picture CAPTCHA for you to type, fetches each page you permit, applies to the same database as the site (set `DATABASE_URL`), then logs out. Add `--apply-safe` to apply non-conflicting rows immediately; otherwise everything is staged for review. Stops with guidance if VTOP shows reCAPTCHA. |
+| `vtop_connect` | Computer with Chromium | Opens VTOP in a visible window; you log in yourself, then it reads each page you open. |
 | Capture bookmark | Any desktop browser | A bookmarklet reads the tables on the VTOP page you are viewing and hands them to Sanctum through your own browser. |
-| Companion browser | Laptop with Python | `python manage.py vtop_connect --user <you>` opens VTOP in a visible window; you log in there and it reads what is on screen. |
+
+VIT publishes no API, so the login form and data pages are found by their shape, and the data-page addresses are
+defaults (`sanctum/vtop/portal.py`, overridable with `PFMS_VTOP_PAGES` as JSON). **Not tested against the live
+portal** — it could not be reached from where this was built; `vtop_pull` and the parser are tested only against a
+mock VTOP fixture (`tests/test_vtop_portal.py`). If a step does not match, `vtop_pull` prints a structure-only
+diagnostic (addresses, field names, table headings — never your data) so the parser can be fixed.
 
 **Pipeline:** tables → header recognition (attendance, marks, exams, assignments, courses, timetable grid, grades, calendar,
 announcements) → validation (attended ≤ total, scored ≤ max, plausible dates) → only recognised columns are kept, and the raw input

@@ -7,13 +7,14 @@
 <section class="card hero glow rise" style="--i:1">
   <p class="eyebrow">How this works, honestly</p>
   <ol class="small" style="color:var(--text);padding-left:1.2rem">
-    <li>When you tap <strong>Sync now</strong>, you type your VTOP username, password and the CAPTCHA VTOP shows.</li>
-    <li>Sanctum's server signs in to VTOP for you, reads your pages one at a time, then signs out.</li>
+    <li>You sign in to VTOP yourself, in your own browser.</li>
+    <li>You copy a page (or save it) and paste it into Sanctum, which recognises what it is and shows you a preview.</li>
     <li>New data that does not clash with your own entries is applied; anything that clashes waits for you to decide.</li>
   </ol>
-  <p class="small muted">Your password is sent to VTOP once and never saved, logged or shown again. Sanctum does not solve CAPTCHAs and does not sync in the background,
-    because both would mean storing your password or getting around VTOP's protection. VIT publishes no official app API, so if VTOP changes its pages,
-    a sync may stop working until Sanctum is updated; paste and upload always remain.</p>
+  <p class="small muted">Sanctum's server never receives your VTOP password, cookie or session. There is no automated website login:
+    from a data-centre server VTOP demands Google's "I'm not a robot" check, which cannot be answered off VTOP's own page, and relaying your
+    password through the server is exactly what Sanctum is built not to do. A username-and-password sync is available, but only on your own device
+    (see "Sign in with username and password" on the import page). VIT publishes no official app API, so a parser may need updating if VTOP changes its pages.</p>
 </section>
 <h2>What Sanctum may keep</h2>
 <form method="post" class="card" >
