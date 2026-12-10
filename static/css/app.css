@@ -362,3 +362,17 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 .att-row.watch .att-bar > span { background: var(--gold); }
 pre.code { background: color-mix(in srgb, var(--bg-deep) 70%, transparent); border: 1px solid var(--line); border-radius: 12px; padding: 0.7rem 0.9rem; overflow-x: auto; font-size: 0.82rem; color: var(--text); }
 code { font-size: 0.86em; color: var(--accent-ink); }
+
+/* VTOP in-app sign-in */
+.vt-cap-row { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-bottom: .4rem; }
+.vt-cap-row img { background: #fff; border-radius: var(--r-sm, 8px); border: 1px solid var(--line); min-width: 160px; min-height: 48px; image-rendering: auto; }
+.vt-live .bar { height: 8px; }
+.vt-indet { animation: vt-slide 1.4s var(--ease, ease-in-out) infinite; }
+@keyframes vt-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+.vt-live li.bad .what { color: var(--warn, #e8a87c); }
+.vt-other summary { cursor: pointer; list-style: none; }
+.vt-other summary::-webkit-details-marker { display: none; }
+.vt-report { margin-top: 1rem; }
+.vt-report pre { max-height: 14rem; overflow: auto; white-space: pre-wrap; font-size: .72rem; }
+@media (hover: none), (max-width: 760px) { .desktop-only { display: none; } }
+@media (prefers-reduced-motion: reduce) { .vt-indet { animation: none; } }
