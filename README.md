@@ -1,140 +1,62 @@
-# Sanctum: a personal strategic sanctuary (built on PFMS)
+# Sanctum
 
-One calm, cinematic place for a first-year engineering student's money, study, tasks, focus, habits, goals and reflection.
-The identity draws on the Mahabharata and Gita themes (Karma Yoga, Viveka, Samatvam, Indriya Nigraha, Abhyasa, Vairagya) as
-practical reasoning: no religious pressure, no shame, no belief required. Visuals are original: midnight blue, indigo, antique gold,
-ivory and peacock green, with feather, flute, mandala and palace-silhouette motifs.
+**A personal strategic sanctuary for a first-year engineering student**: money, study, tasks, focus, habits, goals and reflection in one calm, phone-first web app. Built with Python, Django and PostgreSQL on top of **PFMS**, a local-first personal finance core with a double-entry ledger.
 
-| Module | Route | What it does |
+The identity draws on themes from the Mahabharata and the Gita (Karma Yoga, Viveka, Samatvam, Indriya Nigraha, Abhyasa, Vairagya) as practical reasoning: no religious pressure, no shame and no belief required. All visuals are original: midnight blue, indigo, antique gold, ivory and peacock green, with feather, flute, mandala and palace-silhouette motifs.
+
+## Contents
+
+- [Modules](#modules)
+- [Getting started](#getting-started)
+- [Deploying to Vercel](#deploying-to-vercel)
+- [VTOP academic sync](#vtop-academic-sync)
+- [Architecture and design decisions](#architecture-and-design-decisions)
+- [Testing and verified figures](#testing-and-verified-figures)
+- [Project structure](#project-structure)
+- [Roadmap](#roadmap)
+
+## Modules
+
+| Module | Route | Purpose |
 |---|---|---|
-| Sanctuary | `/` | Today's three, focus ring, safe-to-spend, insights, practices, upcoming deadlines |
-| Karma | `/karma/` | Tasks weighted by how much they matter, weekly planner, focus timer (works offline) |
-| Vidya | `/vidya/` | Courses, weighted assessments, needed-average maths, spaced recall (1/3/7/14/30/60 days) |
-| Artha | `/artha/` | The original ledger, plus budget envelopes, pay-yourself-first plan, wealth projection, investing lessons |
-| Abhyasa | `/abhyasa/` | Forgiving practices ("never miss twice"), urge log with ten-minute pause and trigger patterns |
-| Sankalpa | `/sankalpa/` | Ambitions with milestones and measurable metrics, achievement screen |
+| Sanctuary | `/` | Today's three priorities, focus ring, safe-to-spend, insights, practices and upcoming deadlines |
+| Karma | `/karma/` | Tasks weighted by importance, a weekly planner and an offline-capable focus timer |
+| Vidya | `/vidya/` | Courses, weighted assessments, "needed average" maths and spaced recall (1/3/7/14/30/60 days) |
+| Artha | `/artha/` | The PFMS ledger, plus budget envelopes, a pay-yourself-first plan, wealth projection and investing lessons |
+| Abhyasa | `/abhyasa/` | Forgiving practices ("never miss twice") and an urge log with a ten-minute pause and trigger patterns |
+| Sankalpa | `/sankalpa/` | Ambitions with milestones, measurable metrics and an achievement screen |
 | Smriti | `/smriti/` | Evening review (action, attachment, learning, tomorrow), mood and energy |
-| Margdarshak | `/margdarshak/` | Rule-based mentor that reasons from your own records. No external AI; it says so on the page |
-| Insight, Calendar, Notices | `/insight/` `/calendar/` `/notifications/` | Analytics as server-side SVG, timetable and deadlines, de-duplicated in-app notices |
+| Margdarshak | `/margdarshak/` | A rule-based mentor that reasons from your own records. It uses no external AI, and says so on the page |
+| Insight, Calendar, Notices | `/insight/`, `/calendar/`, `/notifications/` | Server-rendered SVG analytics, timetable and deadlines, and de-duplicated in-app notices |
+| VTOP sync | `/vtop/` | Import timetable, attendance, marks, exams and grades from VIT's VTOP portal (see below) |
 
-**Design system:** `static/css/tokens.css` (colour, type, space, motion), `app.css` (components), `cinema.css` (atmosphere, onboarding, gate, loader).
-Dark and light themes, `prefers-reduced-motion` and a profile switch both stop all motion. No external fonts, libraries or images.
-**Offline:** a service worker caches the shell and visited pages (cleared on sign out); focus sessions queue on the device and sync later.
-**Data:** `/settings/data/` exports everything as JSON, transactions as CSV, restores non-ledger data atomically, and erases it on request.
-`python manage.py seed_demo && python manage.py seed_sanctum` fills a demo user. Run `pytest` for the full suite.
+### Finance core (PFMS)
 
-## VTOP: academic sync (`/vtop/`)
-
-The website **never contacts VTOP and never receives a VTOP password, cookie or session.** VTOP serves Google's
-reCAPTCHA to data-centre IPs (such as Vercel's), which cannot be solved or relayed off VTOP's own page, so a
-server-side username-and-password login is impossible *and* would send your password to the backend — exactly what
-this integration is built not to do. Data is brought in by paste/upload, or by a companion you run on your own device.
-
-**Paste or upload (the main way, works on any device).** On *VTOP → Import now*:
-1. Open VTOP in another tab and sign in there as usual.
-2. Open the page you want: Time Table, Attendance, Marks, Exam Schedule or Grades.
-3. Select the table and copy it — or save the page (⋮ → Share / Save page) and upload the `.html` or a CSV.
-4. Paste or upload into Sanctum, review the preview, confirm. Repeat per page; Sanctum recognises which is which.
-
-**Username-and-password sync — on your own device only.** A VITals-style login is possible only when it runs from
-*your* device (a residential IP), where VTOP shows the old picture CAPTCHA instead of reCAPTCHA. Your password and the
-VTOP session stay on your machine and never reach Sanctum's cloud.
-
-| Method | Where | How it works |
+| Screen | Route | Purpose |
 |---|---|---|
-| `vtop_pull` | Your device with Python (incl. Termux) | `python manage.py vtop_pull --user <you>` — signs in from your device, reads the VTOP username with `input` and the password with `getpass` (never written down), shows the picture CAPTCHA for you to type, fetches each page you permit, applies to the same database as the site (set `DATABASE_URL`), then logs out. Add `--apply-safe` to apply non-conflicting rows immediately; otherwise everything is staged for review. Stops with guidance if VTOP shows reCAPTCHA. **Saved login (VITals strategy):** add `--save` once to store your VTOP login on *your* device only, encrypted with AES-256-GCM under a passphrase (PBKDF2, 200k iters, `~/.sanctum/vtop-credentials.enc`, mode 0600); later runs ask only for the passphrase and the CAPTCHA. `--forget` wipes it. Credentials never reach any server. |
-| `vtop_connect` | Computer with Chromium | Opens VTOP in a visible window; you log in yourself, then it reads each page you open. |
-| Capture bookmark | Any desktop browser | A bookmarklet reads the tables on the VTOP page you are viewing and hands them to Sanctum through your own browser. |
+| Home | `/artha/` | Safe to spend today, this month's savings rate, emergency months covered, net IOUs and net worth |
+| Add a spend | `/add/` | Type an amount and tap a category to post it in one tap; Cash/UPI/Bank chips, one-tap repeats and immediate Undo |
+| Money in | `/money-in/` | Records income and moves your savings share to Savings first (pay yourself first) |
+| History | `/transactions/` | Every transaction. Simple spends can be edited (with an audit trail) and anything can be voided; nothing is ever deleted |
+| Friends | `/friends/` | Split bills equally, see who owes whom, copy a plain-text reminder and record paybacks |
+| Habits | `/habits/` | Each habit or subscription as a monthly cost and its 5-, 10- and 20-year opportunity cost, nominal and in today's money; includes a purchase checker |
+| Accounts | `/accounts/` | Balances, net worth, a ledger check, transfers and new accounts |
+| Settings | `/settings/` | Savings share, expected return, inflation, reserve months, opportunity-cost threshold (₹500 by default) and theme |
 
-VIT publishes no API, so the login form and data pages are found by their shape, and the data-page addresses are
-defaults (`sanctum/vtop/portal.py`, overridable with `PFMS_VTOP_PAGES` as JSON). **Not tested against the live
-portal** — it could not be reached from where this was built; `vtop_pull` and the parser are tested only against a
-mock VTOP fixture (`tests/test_vtop_portal.py`). If a step does not match, `vtop_pull` prints a structure-only
-diagnostic (addresses, field names, table headings — never your data) so the parser can be fixed.
+### Platform features
 
-**Pipeline:** tables → header recognition (attendance, marks, exams, assignments, courses, timetable grid, grades, calendar,
-announcements) → validation (attended ≤ total, scored ≤ max, plausible dates) → only recognised columns are kept, and the raw input
-is discarded → a preview showing new, changed, unchanged and **conflicts** with your own entries (choose *Use VTOP* or *Keep mine*)
-→ apply. Records carry provenance (`vtop` or `you`), and calculations are marked `estimate`. Imports are rate-limited
-(40 per 10 minutes), duplicate rows are dropped, and re-importing the same page changes nothing.
+- **Design system:** `static/css/tokens.css` (colour, type, space, motion), `app.css` (components) and `cinema.css` (atmosphere, onboarding, gate, loader). Light and dark themes; both `prefers-reduced-motion` and a profile switch stop all motion. No external fonts, libraries or images.
+- **Offline support:** a service worker caches the app shell and visited pages (cleared on sign-out); focus sessions queue on the device and sync later.
+- **Your data:** `/settings/data/` exports everything as JSON and transactions as CSV, restores non-ledger data atomically, and erases data on request.
 
-**What it feeds:** classes in the calendar and on the Sanctuary, exams and deadlines as assessments, optional tasks for
-assignments, attendance history, workload, revision-session suggestions, GPA from published grades, mentor answers about attendance.
-**Attendance projections** ("can miss N" or "attend the next N") only appear once you confirm the minimum in Permissions, because the
-rule and its exemptions come from the academic regulations, not from the portal. **Disconnect** keeps or erases VTOP-sourced records;
-your own entries are never touched.
+## Getting started
 
----
+### Requirements
 
-# PFMS: Personal Finance Management System (the finance core)
+- Python 3.11 or newer
+- PostgreSQL 14 or newer (SQLite is not supported; see [Double entry](#architecture-and-design-decisions))
 
-A free, local-first money tracker for a hostel student. It is built with Python, Django and PostgreSQL.
-
-It is a phone-first website that runs on your own computer, and you open it from your phone.
-It covers the schema, money type and maths (Stage 1), plus the ledger and these screens:
-
-| Page | What it does |
-|---|---|
-| Home | Safe to spend today, this month's savings rate, emergency months covered, net IOUs, net worth, a big **+ Add a spend** button |
-| Add a spend | Type the amount, then tap a category: one tap posts it. Cash/UPI/Bank chips, one-tap repeats of your frequent spends, Undo right after |
-| Money in | Records an inflow and moves your savings share to Savings first (pay yourself first) |
-| History | Every transaction. Edit a simple spend (the before/after goes in the edit history) or void anything (nothing is ever deleted) |
-| Friends | Split a bill equally, see who owes whom, copy a plain-text reminder, record a payback |
-| Habits | Each habit or subscription as a monthly cost and what it would grow to in 5, 10 and 20 years, in nominal terms and in today's money. Also a purchase checker |
-| Accounts | Balances, net worth, ledger check, move money, add an account |
-| Settings | Savings share, expected return, inflation, reserve months, the opportunity-cost threshold, theme (light/dark/follow phone) |
-
-Any spend at or above your threshold (₹500 by default) shows what that money would grow to if invested.
-
-## File tree
-
-```
-pfms/
-├── manage.py
-├── requirements.txt
-├── pytest.ini
-├── pyproject.toml           # dependencies and the Vercel build step
-├── vercel.json              # runs in Mumbai (bom1)
-├── .vercelignore
-├── .env.example
-├── config/
-│   ├── settings.py          # PostgreSQL (or DATABASE_URL), Argon2, HTTPS settings on Vercel
-│   ├── dburl.py             # reads Neon's DATABASE_URL without an extra package
-│   ├── urls.py              # /admin only, for now
-│   └── wsgi.py
-├── core/
-│   ├── money.py             # Decimal context (ROUND_HALF_UP), paise <-> rupees, ₹ formatting
-│   ├── finance.py           # FV, real value, EMI/amortisation, XIRR, DCF, reserve, habits
-│   ├── fields.py            # MoneyField (BIGINT paise), RateField (NUMERIC(14,10))
-│   ├── models.py            # all tables
-│   ├── ledger.py            # the only code that writes transactions; balances; void and edit with audit
-│   ├── dashboard.py         # numbers for the home and habits screens
-│   ├── provision.py         # default accounts, categories and rules for a new user
-│   ├── forms.py, views.py   # the screens
-│   ├── context.py           # theme for every page
-│   ├── templatetags/pfms.py # ₹ formatting (half-up, Indian grouping)
-│   ├── starting_numbers.py  # your numbers: seed data and test fixtures
-│   ├── admin.py
-│   ├── migrations/
-│   │   ├── 0001_initial.py
-│   │   └── 0002_ledger_balance_trigger.py   # double-entry enforced by PostgreSQL
-│   └── management/commands/seed_demo.py
-├── templates/               # base, login, and one template per screen
-├── static/
-│   ├── css/app.css          # phone-first, dark mode, no external fonts or libraries
-│   └── img/                 # put akilamana_watermark.jpg here (see below)
-└── tests/
-    ├── test_starting_numbers.py   # the values from spec section 3
-    ├── test_money.py
-    ├── test_finance.py
-    ├── test_schema.py             # PostgreSQL constraints, trigger, seed
-    ├── test_ledger.py             # posting, pay-yourself-first, void, edit audit, home numbers
-    └── test_views.py              # every page, quick add, splits, settings, user isolation
-```
-
-## Run it locally
-
-You need Python 3.11 or newer and PostgreSQL 14 or newer. Both are free.
+### Local setup
 
 ```bash
 # 1. Database (once)
@@ -148,99 +70,152 @@ source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
 # 3. Configuration
-cp .env.example .env                 # then edit PFMS_SECRET_KEY and the DB password
-set -a; . ./.env; set +a             # Windows PowerShell: set each variable with $env:NAME="value"
+cp .env.example .env                 # then set PFMS_SECRET_KEY and the database password
+set -a; . ./.env; set +a             # PowerShell: set each variable with $env:NAME="value"
 
-# 4. Tables, demo data, tests
+# 4. Schema, demo data and tests
 python manage.py migrate
-python manage.py seed_demo           # prints a one-time password for user "demo"
-pytest                               # 119 tests
+python manage.py seed_demo           # prints a one-time password for the user "demo"
+python manage.py seed_sanctum        # fills the Sanctum modules for the demo user
+pytest
 
-# 5. Open the website
-python manage.py runserver           # http://127.0.0.1:8000  (sign in as demo)
+# 5. Run
+python manage.py runserver           # http://127.0.0.1:8000
 ```
 
-For your own data, create a login with `python manage.py createsuperuser`. Your accounts and categories are set up the first time you open the site.
-The admin back office is at `/admin/`.
+Create your own login with `python manage.py createsuperuser`; default accounts and categories are provisioned the first time you open the site. The admin back office is at `/admin/`. Use `python manage.py seed_demo --reset` to rebuild the demo user, optionally with `--password`.
 
-## Use it on your phone
+### Configuration
 
-1. Connect your phone and laptop to the same Wi-Fi. Some hostel or college networks block devices from reaching each other. If yours does, turn on your phone's hotspot and connect the laptop to it.
-2. Find the laptop's address: `ipconfig` on Windows, or `ip addr` / `ifconfig` on Linux and Mac. It looks like `192.168.1.23`.
-3. Add that address to `PFMS_ALLOWED_HOSTS` in `.env`, for example `localhost,127.0.0.1,192.168.1.23`.
-4. Start the site so the network can reach it:
+| Variable | Purpose |
+|---|---|
+| `PFMS_SECRET_KEY` | Django secret key (required) |
+| `PFMS_DEBUG` | `1` for development, `0` to hide error details |
+| `PFMS_ALLOWED_HOSTS` | Comma-separated host names |
+| `PFMS_DB_NAME`, `PFMS_DB_USER`, `PFMS_DB_PASSWORD`, `PFMS_DB_HOST`, `PFMS_DB_PORT` | Local PostgreSQL connection |
+| `DATABASE_URL` (or `POSTGRES_URL`) | Takes precedence over the `PFMS_DB_*` settings; set automatically by Neon on Vercel |
+| `PFMS_SIGNUP` | `closed` to stop new sign-ups |
+| `PFMS_SIGNUP_CODE` | Require an invite code to sign up |
+| `PFMS_SIGNUP_PER_HOUR` | Site-wide sign-up limit per hour (default 30) |
+| `PFMS_RECOVERY_CODE` | Temporarily unlocks `/recover/` for password recovery (16+ characters) |
+| `PFMS_VTOP_PAGES` | JSON override for VTOP data-page addresses |
+
+### Using it from your phone on a local network
+
+1. Connect the phone and laptop to the same Wi-Fi. If the network isolates devices (common on hostel and campus networks), use the phone's hotspot instead.
+2. Find the laptop's address (`ipconfig` on Windows, `ip addr` or `ifconfig` on Linux and macOS), for example `192.168.1.23`.
+3. Add it to `PFMS_ALLOWED_HOSTS`, for example `localhost,127.0.0.1,192.168.1.23`.
+4. Start the server on the network:
    ```bash
    PFMS_DEBUG=0 python manage.py runserver 0.0.0.0:8000 --insecure
    ```
-   With `PFMS_DEBUG=0`, error pages don't show internals. `--insecure` lets runserver serve the CSS when debug is off.
-5. On the phone, open `http://192.168.1.23:8000` and use "Add to Home screen" so it opens like an app.
+   `PFMS_DEBUG=0` hides internals on error pages; `--insecure` lets `runserver` serve static files with debug off.
+5. Open `http://192.168.1.23:8000` on the phone and choose **Add to Home screen**.
 
-The connection inside your Wi-Fi is plain HTTP, so use it only on networks you trust.
-Your data stays in PostgreSQL on your laptop and goes to no one else.
+The local connection is plain HTTP, so use it only on networks you trust. Your data stays in PostgreSQL on your laptop.
 
-## Put it on Vercel (with your real data)
+## Deploying to Vercel
 
-The project is ready for Vercel. Vercel detects Django on its own.
-During each build it runs `collectstatic` and then `python manage.py vercel_build`, which applies migrations to your database. Functions run in Mumbai (`vercel.json`).
+Vercel detects Django automatically. Each build runs `collectstatic` and then `python manage.py vercel_build`, which applies migrations. Functions run in Mumbai (`bom1`, set in `vercel.json`).
 
-You need a laptop for the first steps.
+1. **Push the code to a private GitHub repository**, excluding `.env`.
+2. **Import it into Vercel:** *Add New → Project*, then select the repository. The framework is detected as Django.
+3. **Add `PFMS_SECRET_KEY`** under *Environment Variables* before the first deploy, marked *Sensitive*. Generate one with:
+   ```bash
+   python -c "import secrets; print(secrets.token_urlsafe(50))"
+   ```
+   The first build reports "No DATABASE_URL yet"; this is expected. Without the key the build still passes, but every page shows "PFMS is deployed but not configured yet".
+4. **Add a database:** *Storage → Create Database → Neon* (free plan), choose an Asia region (Singapore or Mumbai) and connect it to Production and Preview. This sets `DATABASE_URL`.
+5. **Redeploy** (*Deployments → ⋯ → Redeploy*). The build log should end with "Database is up to date."
+6. **Create your account immediately** at `https://<your-project>.vercel.app/signup/`. The first account on an installation also administers it. Use a strong password (10+ characters).
+7. On your phone, open the site and choose **Add to Home screen**.
 
-1. **Put the code on GitHub.** Create a **private** repository named `pfms` and upload everything in this folder except `.env`.
-   On github.com you can drag the files into "uploading an existing file".
-2. **Import it into Vercel.** Go to Vercel → Add New → Project → Import `pfms`. The framework shows as Django.
-3. **Add your secret key** before the first deploy. Under Environment Variables, add `PFMS_SECRET_KEY` with a long random value. You can make one with
-   `python -c "import secrets; print(secrets.token_urlsafe(50))"`. Mark it Sensitive. Then click **Deploy**.
-   The first build will say "No DATABASE_URL yet". That is expected.
-   If you deploy without the key, the build still passes, but every page says "PFMS is deployed but not configured yet" until you add the key and redeploy.
-4. **Add the database.** In the project, go to Storage → Create Database → **Neon** (free plan). Choose an Asia region (Singapore or Mumbai) and connect it to the `pfms` project for Production and Preview.
-   This sets `DATABASE_URL` for you.
-5. **Redeploy** from Deployments → ⋯ → Redeploy. The build log should end with "Database is up to date."
-6. **Create your account right away.** Open `https://<your-project>.vercel.app/signup/` (or tap **Begin** at the end of the welcome
-   screens) and choose a username and a strong password (10+ characters). The first account on an install also administers it, so do this straight after the deploy.
-   **Sign-up for others:** by default anyone with the link can create their own account, and each account's data is completely separate.
-   Set `PFMS_SIGNUP=closed` to stop new accounts, or `PFMS_SIGNUP_CODE=<something>` to require an invite code.
-   At most `PFMS_SIGNUP_PER_HOUR` accounts (30 by default) can be created per hour across the site.
-   **Forgot your username or password?** There is no email, so recovery is unlocked from Vercel: add `PFMS_RECOVERY_CODE`
-   (a secret phrase of 16+ characters), redeploy, open `/recover/`, enter the phrase, pick your username and set a new password.
-   Then delete the variable and redeploy so the page locks again. On a laptop, `python manage.py changepassword <username>` also works.
-7. On your phone, open the site and use "Add to Home screen".
+Every later push redeploys automatically and runs any new migrations.
 
-Every later push to the GitHub repo redeploys automatically and runs any new migrations.
+**Sign-ups.** By default anyone with the link can create an account, and each account's data is fully isolated. Restrict this with `PFMS_SIGNUP`, `PFMS_SIGNUP_CODE` and `PFMS_SIGNUP_PER_HOUR`.
 
-**What changes when hosted:** your data lives in Neon's PostgreSQL, reached by Vercel over TLS, instead of on your laptop.
-Passwords are stored only as Argon2 hashes, cookies are HTTPS-only, and every page needs you to be signed in.
-The double-entry trigger works the same on Neon. There is no limit on login attempts yet, so use a long password.
+**Account recovery.** There is no email. To recover a username or password, set `PFMS_RECOVERY_CODE`, redeploy, open `/recover/`, enter the phrase, pick your username and set a new password; then delete the variable and redeploy to lock the page again. With shell access, `python manage.py changepassword <username>` also works.
 
-## Watermark
+**Hosted security.** Data lives in Neon PostgreSQL, reached over TLS. Passwords are stored only as Argon2 hashes, cookies are HTTPS-only and every page requires sign-in. The double-entry trigger works the same on Neon. There is currently no limit on login attempts, so use a long password.
 
-Every page shows the akilamana logo, faint and centred behind the content, if this file exists:
-`static/img/akilamana_watermark.jpg`. Copy `AKILAMANA_watermark_45deg_white.jpg` there under that name.
-In dark mode the logo is inverted so it stays faint. Until the file is added, nothing shows.
+## VTOP academic sync
 
-Use `python manage.py seed_demo --reset` to rebuild the demo user. You can choose its password with `--password`.
+The website **never contacts VTOP and never receives a VTOP password, cookie or session.** VTOP serves Google reCAPTCHA to data-centre IP addresses (such as Vercel's), which cannot be solved or relayed outside VTOP's own page. A server-side login is therefore impossible, and it would also send your password to the backend, which this integration is designed never to do. Data comes in by paste or upload, or through a companion tool you run on your own device.
 
-## Design decisions
+### Paste or upload (recommended, works on any device)
 
-**Money.** Money is stored as `BIGINT` paise. The column is named `<field>_paise`, for example `transaction_lines.amount_paise`, so raw SQL is never ambiguous. In Python, money is a `Decimal` of rupees.
-`MoneyField` refuses floats. It also refuses values with sub-paisa precision when saving, so nothing is rounded silently. Code has to call `round_money()` (half-up) at posting time.
-All maths runs in one context: 40 significant digits, `ROUND_HALF_UP`, and traps on invalid operations, division by zero and overflow.
+On *VTOP → Import now*:
 
-**Rates.** Rates are stored as fractions in `NUMERIC(14,10)`, so 10% is stored as `0.1000000000`. Annual rates are effective rates. The monthly rate is always `(1+R)^(1/12) − 1`.
+1. Sign in to VTOP in another tab as usual.
+2. Open the page you need: Time Table, Attendance, Marks, Exam Schedule or Grades.
+3. Select and copy the table, or save the page (*⋮ → Share / Save page*) and upload the `.html` file or a CSV.
+4. Paste or upload it into Sanctum, review the preview and confirm. Sanctum recognises which page it is.
 
-**Double entry.** Each transaction has two or more lines. A debit is positive and a credit is negative.
-A PostgreSQL **deferred constraint trigger** checks every transaction at commit: its lines must sum to 0 paise, and every account must belong to the transaction's owner.
-No code path can commit an unbalanced ledger, including the admin and raw SQL. Inside one `atomic()` block, lines can be written in any order.
-For this reason the project is PostgreSQL-only. SQLite is not supported.
+### Signing in from your own device
 
-**Rounding.** Every function in `finance.py` returns full precision. Values are rounded only for display, or when they are posted. One exception is `amortization_schedule`: its rows are real payments, so they are rounded to paise, and the last payment absorbs the leftover so the balance ends at exactly 0.00.
+On a residential IP address VTOP shows its older picture CAPTCHA instead of reCAPTCHA, so a login can work when it runs from **your** device. Your password and VTOP session never leave your machine.
 
-**XIRR.** XIRR tries Newton's method first, then bisection. If neither finds an answer, it raises `XirrError` instead of returning a guess.
+| Method | Runs on | How it works |
+|---|---|---|
+| `vtop_pull` | Any device with Python (including Termux) | `python manage.py vtop_pull --user <you>` signs in from your device. It reads the username with `input` and the password with `getpass` (never stored), shows the picture CAPTCHA for you to type, fetches each page you allow, applies the data to the same database as the site (set `DATABASE_URL`) and logs out. `--apply-safe` applies non-conflicting rows immediately; otherwise everything is staged for review. It stops with guidance if VTOP shows reCAPTCHA. |
+| `vtop_connect` | A computer with Chromium | Opens VTOP in a visible window; you log in yourself, and it reads each page you open. |
+| Capture bookmarklet | Any desktop browser | Reads the tables on the VTOP page you are viewing and passes them to Sanctum through your own browser. |
 
-**Passwords.** Passwords are hashed with Argon2, using the `argon2-cffi` package. PBKDF2 is listed second only so that Django can read and upgrade old hashes.
+**Saved login (optional).** `vtop_pull --save` stores your VTOP login **on your device only**, encrypted with AES-256-GCM under a passphrase (PBKDF2, 200,000 iterations) in `~/.sanctum/vtop-credentials.enc` with file mode `0600`. Later runs ask only for the passphrase and the CAPTCHA. `--forget` deletes it. Credentials never reach any server.
 
-**Rows that record history are protected.** Accounts and categories that a transaction uses cannot be deleted while it exists (`RESTRICT`). The audit log keeps the transaction id even if the transaction row is later removed.
+### Import pipeline
 
-## Your starting numbers (tests reproduce all of them)
+1. **Recognise** each table by its headers: attendance, marks, exams, assignments, courses, timetable grid, grades, calendar and announcements.
+2. **Validate** values (attended ≤ total, scored ≤ maximum, plausible dates). Only recognised columns are kept; the raw input is discarded.
+3. **Preview** new, changed, unchanged and **conflicting** rows; for each conflict with your own entries choose *Use VTOP* or *Keep mine*.
+4. **Apply.** Records carry their provenance (`vtop` or `you`), and derived figures are marked as estimates. Imports are rate-limited (40 per 10 minutes), duplicates are dropped, and re-importing the same page changes nothing.
+
+Imported data feeds the calendar and the Sanctuary (classes), assessments (exams and deadlines), optional tasks for assignments, attendance history, workload, revision suggestions, GPA from published grades, and the mentor's attendance answers. **Attendance projections** ("you can miss N" or "attend the next N") appear only after you confirm the minimum attendance rule under Permissions, because the rule and its exemptions come from the academic regulations, not the portal. **Disconnect** keeps or erases VTOP-sourced records; your own entries are never touched.
+
+### Limitations
+
+VIT publishes no API, so the login form and data pages are located by their structure, and the data-page addresses are defaults in `sanctum/vtop/portal.py` (overridable with `PFMS_VTOP_PAGES`). **The integration has not been tested against the live portal**, which could not be reached from the build environment; `vtop_pull` and the parser are tested against a mock VTOP fixture (`tests/test_vtop_portal.py`). If a step does not match, `vtop_pull` prints a structure-only diagnostic (addresses, field names and table headings, never your data) so the parser can be corrected.
+
+## Architecture and design decisions
+
+**Money.** Money is stored as `BIGINT` paise in columns named `<field>_paise` (for example `transaction_lines.amount_paise`), so raw SQL is never ambiguous. In Python, money is a `Decimal` of rupees. `MoneyField` rejects floats and rejects sub-paisa precision on save, so nothing is rounded silently; code must call `round_money()` (half-up) at posting time. All arithmetic runs in one context: 40 significant digits, `ROUND_HALF_UP`, with traps on invalid operations, division by zero and overflow.
+
+**Rates.** Rates are stored as fractions in `NUMERIC(14,10)` (10% is `0.1000000000`). Annual rates are effective rates, and the monthly rate is always `(1+R)^(1/12) − 1`.
+
+**Double entry.** Every transaction has two or more lines; debits are positive and credits negative. A PostgreSQL **deferred constraint trigger** checks every transaction at commit: its lines must sum to zero paise, and every account must belong to the transaction's owner. No code path, including the admin and raw SQL, can commit an unbalanced ledger, while lines inside one `atomic()` block may be written in any order. This is why the project is PostgreSQL-only.
+
+**Rounding.** Every function in `core/finance.py` returns full precision; values are rounded only for display or when posted. The exception is `amortization_schedule`, whose rows are real payments: they are rounded to paise, and the final payment absorbs the remainder so the balance ends at exactly 0.00.
+
+**XIRR.** Newton's method is tried first, then bisection. If neither converges, `XirrError` is raised rather than returning a guess.
+
+**Passwords.** Hashed with Argon2 via `argon2-cffi`. PBKDF2 is listed second only so Django can read and upgrade older hashes.
+
+**Protected history.** Accounts and categories used by a transaction cannot be deleted while it exists (`RESTRICT`), and the audit log keeps the transaction ID even if a transaction row is later removed.
+
+**Safe to spend today** = (cash + bank + UPI at the start of today − savings not yet moved − planned bills) ÷ days until the next expected income. Because the savings share is moved as soon as income arrives, "savings not yet moved" is normally ₹0. The headline figure is that daily amount minus what you have already spent today; it goes negative when you overspend, and the app says so plainly.
+
+### Dependencies
+
+All free and open source; no paid APIs.
+
+| Package | Purpose |
+|---|---|
+| Django | Web framework |
+| psycopg | PostgreSQL driver |
+| argon2-cffi | Argon2 password hashing |
+| cryptography | AES-256-GCM encryption for the on-device VTOP credential vault |
+| requests | HTTP client for the on-device VTOP sync |
+| pytest, pytest-django | Test suite |
+
+## Testing and verified figures
+
+```bash
+pytest
+```
+
+The suite covers the money type and financial maths, the PostgreSQL schema, constraints and trigger, the ledger, every page (including user isolation), the Sanctum modules and the VTOP parser and portal flow against a mock fixture.
+
+The tests reproduce the specification's starting numbers exactly:
 
 | Check | Value |
 |---|---|
@@ -255,33 +230,54 @@ For this reason the project is PostgreSQL-only. SQLite is not supported.
 | ₹10/day habit → per month | 304.17 |
 | …invested for 10 years | 60791.92 |
 
-**About the habit number.** 60791.92 is correct only if the unrounded monthly figure, 304.1666…, is compounded. If the displayed 304.17 is compounded instead, the result is 60792.59.
-The test `test_habit_needs_full_precision_not_rounded_monthly` records this, which is why intermediate steps keep full precision.
+60791.92 is correct only when the unrounded monthly figure (304.1666…) is compounded; compounding the displayed 304.17 gives 60792.59. The test `test_habit_needs_full_precision_not_rounded_monthly` records this, which is why intermediate steps keep full precision.
 
-## Dependencies (all free, open source)
+**Demo data.** `seed_demo` builds last month from these numbers (₹1,500.00 in, ₹150.00 saved first, ₹1,200.00 spent, a 20% savings rate) and this month with another ₹1,500.00 in, a few days of canteen and snack spending, and a ₹600 pizza bill split three ways. Savings total ₹500.00, covering 0.4167 months of spending against a ₹3,600.00 target.
 
-| Package | Why |
-|---|---|
-| Django | the web framework you chose |
-| psycopg | the PostgreSQL driver |
-| argon2-cffi | Argon2 password hashing, as the spec requires |
-| pytest, pytest-django | the tests |
+## Project structure
 
-No paid APIs are used. Later stages will need encrypted export and backup. I will ask before adding a library for that, for example `cryptography`.
+```text
+manage.py
+requirements.txt, pyproject.toml   dependencies and the Vercel build step
+vercel.json                        region (bom1) and build settings
+.env.example                       local configuration template
+config/
+  settings.py                      PostgreSQL or DATABASE_URL, Argon2, HTTPS settings on Vercel
+  dburl.py                         parses DATABASE_URL without an extra package
+  urls.py                          all routes
+core/                              PFMS finance core
+  money.py                         Decimal context, paise <-> rupees, ₹ formatting
+  finance.py                       FV, real value, EMI/amortisation, XIRR, DCF, reserve, habits
+  fields.py                        MoneyField (BIGINT paise), RateField (NUMERIC(14,10))
+  ledger.py                        the only code that writes transactions; balances, void and audited edit
+  dashboard.py                     home and habits figures
+  provision.py                     default accounts, categories and rules for new users
+  models.py, forms.py, views.py
+  migrations/0002_ledger_balance_trigger.py   double entry enforced by PostgreSQL
+  management/commands/             seed_demo, vercel_build
+sanctum/                           Sanctum modules
+  views.py, forms.py, engine.py    modules, mentor rules and insights
+  finance_extra.py, charts.py      budgets, wealth projection, SVG charts
+  grades.py, backup.py
+  vtop/                            VTOP import: parser, portal client, credential vault, views
+  management/commands/             seed_sanctum, vtop_pull, vtop_connect
+templates/                         page templates
+static/                            CSS design system, service worker assets, images
+tests/                             pytest suite
+```
 
-## How "safe to spend today" is worked out
+### Optional watermark
 
-(cash + bank + UPI at the start of today − savings not yet moved − planned bills) ÷ days until your next expected money.
-The savings share is moved out as soon as money arrives, so "savings not yet moved" is ₹0. Planned bills are ₹0 until budgets arrive in Stage 3.
-The big number is what's left today: the daily amount minus what you have already spent today. It goes negative when you overspend, and the app says so plainly.
+If `static/img/akilamana_watermark.jpg` exists, every page shows the akilamana logo faintly behind the content (inverted in dark mode). Copy `AKILAMANA_watermark_45deg_white.jpg` to that path to enable it.
 
-## Demo data
+## Roadmap
 
-`seed_demo` builds last month from your starting numbers: ₹1,500.00 in, ₹150.00 saved first, ₹1,200.00 spent, a savings rate of 20%. This month has another ₹1,500.00 in, a few days of canteen and snacks, and a ₹600 pizza bill split three ways.
-Savings come to ₹500.00, which covers 0.4167 months of spending against a target of ₹3,600.00. The tests check all of this.
+From the original PFMS staged plan, the items below do not yet have screens. Several already have database tables.
 
-## Still to come
-
-- **Stage 3:** monthly and semester budgets with rollover, planned bills feeding safe-to-spend, the emergency reserve plan.
-- **Stage 4:** borrowing guard and payoff order, SIP log with XIRR and projections, goals.
-- **Stage 5:** net-worth snapshots with a chart, the monthly letter, the DCF learning corner, bank CSV import, encrypted export and backup.
+- Semester budgets with rollover, and an emergency-reserve plan
+- A borrowing guard with payoff order
+- A SIP log with XIRR and projections
+- Net-worth snapshots with a chart, and a monthly letter
+- Bank CSV import
+- Encrypted export and backup
+- Rate limiting on login attempts
