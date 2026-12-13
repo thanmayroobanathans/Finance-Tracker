@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r \".tool_input.file_path // empty\"); b=${f##*/}; case \"$b\" in *.example) exit 0;; .env|.env.*|*.env) echo \"Blocked: $b holds secrets. Edit it yourself, outside Claude.\" >&2; exit 2;; esac",
+            "timeout": 300
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r \".tool_input.file_path // empty\"); cd \"$CLAUDE_PROJECT_DIR\" || exit 0; case \"$f\" in */core/*.py|*/sanctum/*.py) python3 -c 'import pytest, pytest_django' 2>/dev/null || exit 0; python3 -m pytest -q >&2 || exit 2;; esac",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

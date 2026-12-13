@@ -8,3 +8,4 @@ staticfiles/
 # Vercel
 .vercel/
 .env.local
+graphify-out/
